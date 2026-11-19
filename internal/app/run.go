@@ -75,6 +75,20 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runIndex(ctx, remaining[1:], global, s)
 	case "mcp":
 		return runMCP(ctx, remaining[1:], global, s)
+	case "save":
+		return runSave(ctx, remaining[1:], global, s)
+	case "catalog":
+		return runCatalog(ctx, remaining[1:], global, s)
+	case "recall":
+		return runRecall(ctx, remaining[1:], global, s)
+	case "due":
+		return runDue(ctx, remaining[1:], global, s)
+	case "pending":
+		return runPending(ctx, remaining[1:], global, s)
+	case "integrate":
+		return runIntegrate(ctx, remaining[1:], global, s)
+	case "health":
+		return runHealth(ctx, remaining[1:], global, s)
 	case "version":
 		return runVersion(remaining[1:], global, s)
 	case "help", "--help", "-h":
@@ -546,6 +560,12 @@ func runCapture(ctx context.Context, args []string, global globalOptions, s stre
 	if apiErr != nil {
 		return emitError(s, flags.json, apiErr)
 	}
+	if flags.sensitivity == "" {
+		flags.sensitivity = repo.Config.Capture.DefaultSensitivity
+	}
+	if flags.sensitivity == "" {
+		return emitError(s, flags.json, core.NewError(core.ExitUsage, "missing_required_flag", "lore capture requires --sensitivity"))
+	}
 	body, apiErr := readCaptureBody(flags, s.in, repo.Config.Capture.MaxBytes)
 	if apiErr != nil {
 		return emitError(s, flags.json, apiErr)
@@ -601,6 +621,7 @@ Input options (mutually exclusive):
 
 Required metadata:
   --sensitivity normal|sensitive|local-only
+                      optional only when lore.yaml sets capture.default_sensitivity
 
 Optional metadata and behavior:
   --origin-ref STRING
@@ -702,9 +723,6 @@ Optional metadata and behavior:
 	}
 	if flags.origin == "" {
 		return core.NewError(core.ExitUsage, "missing_required_flag", "lore capture requires --origin")
-	}
-	if flags.sensitivity == "" {
-		return core.NewError(core.ExitUsage, "missing_required_flag", "lore capture requires --sensitivity")
 	}
 	if flags.textSet && flags.fileSet {
 		return core.NewError(core.ExitUsage, "conflicting_input", "--text and --file are mutually exclusive")
@@ -1047,6 +1065,13 @@ Commands:
   index     build, update, inspect, or clear the derived search index
   mcp       serve Lore through the Model Context Protocol
   recent    inspect recent knowledge commits
+  save      lint and Git-commit direct edits to pages and sources
+  catalog   list every page with its summary, dates, and link counts
+  recall    surface what the repository already knows about a passage of text
+  due       list pages whose review_after date has arrived
+  pending   list captured sources not yet integrated into a page
+  integrate mark sources as processed
+  health    report orphaned, stale, oversized, or unsummarized pages
   version   print build version
 
 Run "lore <command> --help" for command-specific help.`)

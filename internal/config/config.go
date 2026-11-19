@@ -40,6 +40,9 @@ type GitConfig struct {
 
 type CaptureConfig struct {
 	MaxBytes int64 `yaml:"max_bytes"`
+	// DefaultSensitivity, when set, classifies CLI captures that omit
+	// --sensitivity. It is empty by default so classification stays explicit.
+	DefaultSensitivity string `yaml:"default_sensitivity,omitempty"`
 }
 
 type IndexConfig struct {
@@ -141,6 +144,11 @@ func (c Config) Validate() error {
 	}
 	if c.Capture.MaxBytes > MaxMaxBytes {
 		return fmt.Errorf("capture.max_bytes must not exceed %d bytes", MaxMaxBytes)
+	}
+	switch c.Capture.DefaultSensitivity {
+	case "", "normal", "sensitive", "local-only":
+	default:
+		return fmt.Errorf("capture.default_sensitivity must be normal, sensitive, or local-only")
 	}
 	switch c.Index.Backend {
 	case "auto", "index", "filesystem":

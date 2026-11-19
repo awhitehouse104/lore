@@ -2,6 +2,7 @@ package docs
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -277,5 +278,38 @@ Body.
 	}
 	if !PageChangedExceptUpdated(current, proposed) {
 		t.Fatal("updated-line comment change was not detected")
+	}
+}
+
+func TestSetPageUpdatedRewritesOnlyTheUpdatedLine(t *testing.T) {
+	original := "---\r\nid: page_a\ntitle: A\nupdated: \"2026-07-01\" # keep\r\nsummary: updated: not this\n---\nBody updated: 2020.\n"
+	got, err := SetPageUpdated([]byte(original), "2026-07-22")
+	if err != nil {
+		t.Fatalf("SetPageUpdated: %v", err)
+	}
+	want := strings.Replace(original, `updated: "2026-07-01" # keep`, `updated: "2026-07-22" # keep`, 1)
+	if string(got) != want {
+		t.Fatalf("unexpected rewrite:\n got %q\nwant %q", got, want)
+	}
+	if _, err := SetPageUpdated([]byte("---\nid: page_a\n---\n"), "2026-07-22"); err == nil {
+		t.Fatal("a page without an updated field must be rejected")
+	}
+	if _, err := SetPageUpdated([]byte(original), "22 July"); err == nil {
+		t.Fatal("an invalid date must be rejected")
+	}
+}
+
+func TestPageSummaryAndReviewAfterAreOptionalAndValidated(t *testing.T) {
+	base := "---\nid: page_a\ntitle: A\nkind: note\ncreated: \"2026-07-01\"\nupdated: \"2026-07-01\"\nstatus: active\nsensitivity: normal\n%s---\n"
+	document, err := Parse("pages/a.md", []byte(fmt.Sprintf(base, "summary: One line.\nreview_after: 2026-08-01\n")))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if document.Page.Summary != "One line." || document.Page.ReviewAfter != "2026-08-01" || len(ValidatePage(document.Page)) != 0 {
+		t.Fatalf("unexpected page: %+v %v", document.Page, ValidatePage(document.Page))
+	}
+	invalid, err := Parse("pages/a.md", []byte(fmt.Sprintf(base, "review_after: soon\n")))
+	if err != nil || len(ValidatePage(invalid.Page)) != 1 {
+		t.Fatalf("an invalid review_after must fail validation: %v", err)
 	}
 }

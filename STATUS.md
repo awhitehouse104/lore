@@ -7,6 +7,25 @@ Milestones 1–5 and the complete release matrix are finished.
 
 ## Post-v0.4 maintenance
 
+- **Single-writer knowledge commands:** completed 2026-11-18, with owner-approved
+  scope for a new CLI surface. A repository with one writer can now edit pages
+  directly and run `lore save`, which sets `updated` dates on changed pages,
+  stamps cited sources into the integration ledger, runs full lint, fails
+  closed on any error, and commits only `pages/` and `sources/`. `lore catalog`
+  generates the complete page table of contents from a new optional `summary`
+  field; `lore recall` takes a passage of text as its cue and returns pages
+  named by title or alias, BM25 matches over distinctive terms, and linked
+  neighbors, abstaining on weak evidence; `lore due` lists pages past a new
+  optional `review_after` date; `lore pending` and `lore integrate` expose and
+  clear the backlog of unconsolidated sources; `lore health` reports orphaned,
+  due, unsummarized, uncited, oversized, and stale pages. Optional
+  `capture.default_sensitivity` lets CLI capture omit `--sensitivity`. Recall
+  remains deterministic and lexical: no embeddings, LLM call, or new
+  dependency. These commands are CLI-only, apply no sensitivity filtering, and
+  have no MCP tools; transactions remain the contract for multi-writer and
+  MCP use. Recall thresholds are initial values to tune against real
+  repositories. `go vet ./...`, `go test ./...`, focused `go test -race`, and
+  `go build ./cmd/lore` all pass.
 - **Repository-safe Codex MCP launch guidance:** completed 2026-08-07. Codex
   examples now separate portable project-scoped MCP identity and enablement
   from a machine-local absolute working directory. This accounts for the

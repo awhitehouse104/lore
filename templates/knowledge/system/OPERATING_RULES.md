@@ -102,6 +102,16 @@ This file is the authoritative shared policy for Lore knowledge repositories.
 - Use one transaction and Git commit per coherent synthesized update.
 - Run `lore lint` before committing.
 
+## Single-writer repositories
+
+- A repository whose root `AGENTS.md` declares it single-writer may edit files
+  under `pages/` directly and commit with `lore save` instead of preview and
+  commit. `save` sets `updated` dates, records source integrations, lints, and
+  refuses to commit on any lint error. The direct-edit restrictions under
+  Change workflow and Tool boundaries do not apply to pages there. Source
+  bodies remain immutable in every repository.
+- Use this mode only when no other agent or machine writes to the repository.
+
 ## Tool boundaries
 
 - At the start of a session in a Git-synchronized writable clone, run the

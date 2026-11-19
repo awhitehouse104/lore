@@ -135,6 +135,11 @@ Required fields:
 
 Optional `aliases` and `tags` are lists of non-empty strings. Page titles and aliases may not identify more than one page case-insensitively.
 
+Two further optional fields support the single-writer commands. `summary` is a
+one-line description shown by `lore catalog` and `lore recall`. `review_after`
+is an ISO `YYYY-MM-DD` date on or after which `lore due` and `lore health`
+report the page; an invalid date is a lint error.
+
 Transaction page creation and update always use a complete proposed document;
 Lore does not merge. A revision-guarded update may change a page's ID, title,
 kind, status, sensitivity, aliases, tags, and body. `created` remains immutable,

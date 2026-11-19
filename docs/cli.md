@@ -531,6 +531,115 @@ lore recent [--limit N] [--all] [--json]
 
 The default limit is 20 and maximum is 200. A Git repository is required. Default history is path-limited to `pages/` and `sources/`; `--all` removes the path filter. JSON contains full commit hashes, UTC commit timestamps, author fields, and subjects.
 
+## Single-writer commands
+
+These commands serve a repository with one writer who edits pages directly and
+wants accumulated knowledge surfaced without composing queries. They are local
+CLI operations: they apply no sensitivity filtering and have no MCP tools.
+
+### `save`
+
+```bash
+lore --repo PATH save [-m|--message TEXT] [--json]
+```
+
+`save` is the single-writer alternative to `preview` and `commit`. Edit files
+under `pages/` with any editor, then run it. Under the repository write lock
+it:
+
+1. sets today's UTC `updated` date on every page whose content differs from
+   `HEAD` and whose own date is older, rewriting only that line;
+2. stamps every source that a page links to with `integrated_at` and the citing
+   page IDs in `integrated_into`, preserving the source body;
+3. runs full lint, and on any error exits 1 with code `lint_failed` and commits
+   nothing (the edits, date changes, and stamps stay in the working tree);
+4. commits every change under `pages/` and `sources/` as one Git commit and
+   refreshes an existing index.
+
+Files outside `pages/` and `sources/` are never staged. `save` requires a
+Git-backed repository. It has no revision guards, so do not use it where other
+agents or machines write concurrently; use transactions there.
+
+### `catalog`
+
+```bash
+lore --repo PATH catalog [--kind TOKEN] [--all] [--json]
+```
+
+Lists every current page grouped by kind with its `summary` frontmatter,
+`updated` and `review_after` dates, inbound and outbound page-link counts, and
+cited-source count, plus repository source and pending totals. `--all` includes
+archived and superseded pages. The output is generated from Markdown on every
+call, so it cannot drift from the pages.
+
+### `recall`
+
+```bash
+printf '%s' "$FINDING" | lore --repo PATH recall [--json]
+lore --repo PATH recall --file lead.md --pages 6 --sources 4 --neighbors 4
+```
+
+Surfaces what the repository already holds about a passage of text. The cue is
+the passage itself, read from standard input unless `--text` or `--file` is
+given, to a maximum of 1 MiB. Evidence is deterministic and lexical:
+
+- a page whose title or alias appears in the cue as a whole phrase is always
+  returned, and the matched names are listed in `mentions`;
+- other pages and sources are ranked by BM25 over the cue's distinctive terms
+  (stopwords and terms absent from the repository are ignored) and must match
+  at least three of them and reach `--min-score` (default 3.0);
+- pages linked to or from the matched pages are added as `neighbors`, up to
+  `--neighbors`.
+
+Each match reports its strongest shared terms and best line. When nothing
+clears the threshold the result has `"abstained": true` and no matches; recall
+prefers silence to weak matches. Archived and superseded pages are included so
+that ruled-out ideas are recalled too.
+
+### `due`
+
+```bash
+lore --repo PATH due [--as-of YYYY-MM-DD] [--json]
+```
+
+Lists current pages whose `review_after` date is on or before the given date,
+earliest first. The default date is today in the local timezone.
+
+### `pending` and `integrate`
+
+```bash
+lore --repo PATH pending [--kind TOKEN] [--limit N] [--json]
+lore --repo PATH integrate SOURCE... [--into PAGE ...] [--json]
+```
+
+`pending` lists sources that no page links to and that have no `integrated_at`
+record, oldest first: evidence not yet consolidated. Citing a source from a
+page clears it, and `save` records the integration. `integrate` clears sources
+explicitly, for material that was read and yielded nothing worth citing;
+`--into` names an absorbing page and is repeatable. It rewrites only source
+frontmatter in the working tree, so run `save` afterwards.
+
+### `health`
+
+```bash
+lore --repo PATH health [--max-bytes N] [--stale-days N] [--root-kind K ...] [--json]
+```
+
+Reports structural signs of decay among current pages. Findings never change
+the exit code; `lint` remains the integrity gate.
+
+| Code | Meaning |
+| --- | --- |
+| `orphan_page` | No other page links to it. |
+| `review_due` | Its `review_after` date has arrived. |
+| `missing_summary` | It has no `summary` frontmatter for the catalog. |
+| `uncited_page` | It links to no captured source. |
+| `oversized_page` | It exceeds `--max-bytes` (default 24,576). |
+| `stale_page` | Not updated in `--stale-days` (default 60) and has no `review_after`. |
+
+Pages of a `--root-kind` (default `map`) are exempt from the orphan and
+citation checks.
+
 ## `mcp`
 
 ```text

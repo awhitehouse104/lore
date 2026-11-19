@@ -53,6 +53,11 @@ type Page struct {
 	Status      string          `yaml:"status"`
 	Sensitivity string          `yaml:"sensitivity"`
 	Tags        []string        `yaml:"tags,omitempty"`
+	// Summary is an optional one-line description shown in the catalog.
+	Summary string `yaml:"summary,omitempty"`
+	// ReviewAfter is an optional ISO date on or after which the page is due
+	// for review.
+	ReviewAfter TimestampString `yaml:"review_after,omitempty"`
 }
 
 // TimestampString accepts both YAML string and timestamp scalars while
@@ -305,6 +310,11 @@ func ValidatePage(page *Page) []error {
 	}
 	errs = append(errs, validateStrings("aliases", page.Aliases)...)
 	errs = append(errs, validateStrings("tags", page.Tags)...)
+	if page.ReviewAfter != "" {
+		if _, err := parseDate(string(page.ReviewAfter)); err != nil {
+			errs = append(errs, fmt.Errorf("review_after must be an ISO YYYY-MM-DD date"))
+		}
+	}
 	return errs
 }
 
@@ -544,6 +554,44 @@ func yamlInlineComment(value []byte) string {
 		}
 	}
 	return ""
+}
+
+// SetPageUpdated rewrites only the top-level updated line of page frontmatter,
+// preserving every other byte including the body and any inline comment.
+func SetPageUpdated(data []byte, date string) ([]byte, error) {
+	if _, err := parseDate(date); err != nil {
+		return nil, fmt.Errorf("updated must be an ISO YYYY-MM-DD date")
+	}
+	frontmatter, _, _, err := splitFrontmatter(data)
+	if err != nil {
+		return nil, err
+	}
+	// splitFrontmatter returns the bytes between the opening delimiter line
+	// and the closing delimiter, so the frontmatter starts after the first LF.
+	start := bytes.IndexByte(data, '\n') + 1
+	lines := bytes.SplitAfter(frontmatter, []byte{'\n'})
+	found := false
+	for index, line := range lines {
+		content := bytes.TrimSuffix(bytes.TrimSuffix(line, []byte{'\n'}), []byte{'\r'})
+		if !bytes.HasPrefix(content, []byte("updated:")) {
+			continue
+		}
+		if found {
+			return nil, fmt.Errorf("page frontmatter has more than one updated field")
+		}
+		found = true
+		ending := line[len(content):]
+		comment := yamlInlineComment(content[len("updated:"):])
+		lines[index] = append([]byte(`updated: "`+date+`"`+comment), ending...)
+	}
+	if !found {
+		return nil, fmt.Errorf("page frontmatter has no updated field")
+	}
+	result := make([]byte, 0, len(data)+4)
+	result = append(result, data[:start]...)
+	result = append(result, bytes.Join(lines, nil)...)
+	result = append(result, data[start+len(frontmatter):]...)
+	return result, nil
 }
 
 func setMappingValue(mapping *yaml.Node, key string, value *yaml.Node) {

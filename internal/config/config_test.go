@@ -77,3 +77,17 @@ func TestParseValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestCaptureDefaultSensitivityIsOptionalAndValidated(t *testing.T) {
+	cfg, err := Parse([]byte("version: 1\n"))
+	if err != nil || cfg.Capture.DefaultSensitivity != "" {
+		t.Fatalf("default sensitivity must be unset by default: %+v, %v", cfg.Capture, err)
+	}
+	cfg, err = Parse([]byte("version: 1\ncapture:\n  default_sensitivity: sensitive\n"))
+	if err != nil || cfg.Capture.DefaultSensitivity != "sensitive" || cfg.Capture.MaxBytes != DefaultMaxBytes {
+		t.Fatalf("unexpected capture config: %+v, %v", cfg.Capture, err)
+	}
+	if _, err := Parse([]byte("version: 1\ncapture:\n  default_sensitivity: public\n")); err == nil {
+		t.Fatal("an unknown default sensitivity must be rejected")
+	}
+}

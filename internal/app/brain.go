@@ -1,0 +1,527 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+
+	"lore/internal/core"
+	captureinput "lore/internal/input"
+	"lore/internal/lint"
+	"lore/internal/output"
+	"lore/internal/recall"
+)
+
+// flagSet is a small declarative parser for the single-writer commands. It
+// keeps Lore's flag conventions: --name VALUE or --name=VALUE, repeatable
+// list flags, and --repo/--json accepted after the command name.
+type flagSet struct {
+	command string
+	usage   string
+	values  map[string]*string
+	bools   map[string]*bool
+	lists   map[string]*[]string
+	// maxArgs bounds positional arguments; -1 means unbounded.
+	maxArgs int
+}
+
+func (f flagSet) parse(args []string, help io.Writer) (positional []string, helped bool, apiErr *core.APIError) {
+	for index := 0; index < len(args); index++ {
+		arg := args[index]
+		if arg == "--help" || arg == "-h" {
+			fmt.Fprintln(help, f.usage)
+			return nil, true, nil
+		}
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			positional = append(positional, arg)
+			continue
+		}
+		name := arg
+		if cut := strings.Index(arg, "="); cut >= 0 {
+			name = arg[:cut]
+		}
+		if target, ok := f.bools[name]; ok && name == arg {
+			*target = true
+			continue
+		}
+		if target, ok := f.values[name]; ok {
+			value, next, err := flagValue(args, index, name)
+			if err != nil {
+				return nil, false, err
+			}
+			*target, index = value, next
+			continue
+		}
+		if target, ok := f.lists[name]; ok {
+			value, next, err := flagValue(args, index, name)
+			if err != nil {
+				return nil, false, err
+			}
+			*target = append(*target, value)
+			index = next
+			continue
+		}
+		return nil, false, core.NewError(core.ExitUsage, "unknown_flag", fmt.Sprintf("lore %s: unknown flag %q", f.command, arg))
+	}
+	if f.maxArgs >= 0 && len(positional) > f.maxArgs {
+		if f.maxArgs == 0 {
+			return nil, false, core.NewError(core.ExitUsage, "unexpected_argument", fmt.Sprintf("lore %s does not accept positional arguments", f.command))
+		}
+		return nil, false, core.NewError(core.ExitUsage, "unexpected_argument", fmt.Sprintf("lore %s accepts at most %d positional argument(s)", f.command, f.maxArgs))
+	}
+	return positional, false, nil
+}
+
+func parseIntFlag(name, value string, fallback, minimum, maximum int) (int, *core.APIError) {
+	if value == "" {
+		return fallback, nil
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed < minimum || parsed > maximum {
+		return 0, core.NewError(core.ExitUsage, "invalid_limit", fmt.Sprintf("%s must be between %d and %d", name, minimum, maximum))
+	}
+	return parsed, nil
+}
+
+func emitJSON(s streams, name string, value any) int {
+	if err := output.JSON(s.out, value); err != nil {
+		return emitOperationError(s, false, fmt.Errorf("write %s output: %w", name, err))
+	}
+	return core.ExitOK
+}
+
+func runSave(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, message := global.repo, global.json || hasFlag(args, "--json"), ""
+	flags := flagSet{
+		command: "save",
+		usage: `Usage: lore [--repo PATH] save [-m|--message TEXT] [--json]
+
+Commit direct edits to pages/ and sources/ as one Git commit. Before
+committing, save sets today's UTC updated date on every changed page whose
+date is older, stamps each cited source as integrated into the pages citing
+it, and runs full lint. A lint error stops the save with nothing committed.
+
+This is the single-writer alternative to preview and commit. Do not use it in
+a repository that other agents write to concurrently.`,
+		values: map[string]*string{"--repo": &repoPath, "--message": &message, "-m": &message},
+		bools:  map[string]*bool{"--json": &jsonOutput},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Save(ctx, core.SaveOptions{Message: message})
+	var lintFailure *core.APIError
+	if err != nil && !(errors.As(err, &lintFailure) && lintFailure.Code == "lint_failed") {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		if code := emitJSON(s, "save", result); code != core.ExitOK {
+			return code
+		}
+	} else {
+		for _, finding := range result.Lint.Findings {
+			printLintFinding(s.out, finding)
+		}
+		for _, path := range result.UpdatedBumped {
+			fmt.Fprintf(s.out, "updated date set: %s\n", path)
+		}
+		for _, path := range result.SourcesStamped {
+			fmt.Fprintf(s.out, "integrated: %s\n", path)
+		}
+		switch {
+		case err != nil:
+			fmt.Fprintf(s.err, "lore: %s\n", lintFailure.Message)
+		case result.Committed:
+			fmt.Fprintf(s.out, "Saved %d path(s) in %s\n", len(result.Paths), shortHash(result.Commit))
+		default:
+			fmt.Fprintln(s.out, "Nothing to save")
+		}
+		for _, warning := range result.Warnings {
+			fmt.Fprintf(s.err, "warning: %s\n", warning)
+		}
+	}
+	if err != nil {
+		return lintFailure.ExitCode
+	}
+	return core.ExitOK
+}
+
+func printLintFinding(w io.Writer, finding lint.Finding) {
+	location := finding.Path
+	if finding.Line > 0 {
+		location = fmt.Sprintf("%s:%d", finding.Path, finding.Line)
+	}
+	fmt.Fprintf(w, "%s: %s: %s [%s]\n", finding.Severity, location, finding.Message, finding.Code)
+}
+
+func runCatalog(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, kind, all := global.repo, global.json || hasFlag(args, "--json"), "", false
+	flags := flagSet{
+		command: "catalog",
+		usage: `Usage: lore [--repo PATH] catalog [--kind TOKEN] [--all] [--json]
+
+List every current page grouped by kind, with its summary frontmatter, updated
+and review dates, and link counts. --all includes archived and superseded
+pages.`,
+		values: map[string]*string{"--repo": &repoPath, "--kind": &kind},
+		bools:  map[string]*bool{"--json": &jsonOutput, "--all": &all},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Catalog(ctx, core.CatalogOptions{Kind: kind, All: all})
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "catalog", result)
+	}
+	fmt.Fprintf(s.out, "%d page(s), %d source(s), %d pending\n", len(result.Pages), result.SourceCount, result.PendingSources)
+	currentKind := ""
+	for _, page := range result.Pages {
+		if page.Kind != currentKind {
+			currentKind = page.Kind
+			fmt.Fprintf(s.out, "\n## %s\n", currentKind)
+		}
+		printCatalogEntry(s.out, page)
+	}
+	return core.ExitOK
+}
+
+func printCatalogEntry(w io.Writer, page core.CatalogEntry) {
+	detail := []string{"updated " + page.Updated}
+	if page.Status != "active" {
+		detail = append([]string{page.Status}, detail...)
+	}
+	if page.ReviewAfter != "" {
+		detail = append(detail, "review "+page.ReviewAfter)
+	}
+	detail = append(detail, fmt.Sprintf("%d in, %d out, %d src", page.InboundLinks, len(page.Links), page.CitedSources))
+	fmt.Fprintf(w, "- %s (%s) [%s]\n", page.Title, page.Path, strings.Join(detail, "; "))
+	if page.Summary != "" {
+		fmt.Fprintf(w, "  %s\n", page.Summary)
+	}
+}
+
+func runDue(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, asOf := global.repo, global.json || hasFlag(args, "--json"), ""
+	flags := flagSet{
+		command: "due",
+		usage: `Usage: lore [--repo PATH] due [--as-of YYYY-MM-DD] [--json]
+
+List current pages whose review_after frontmatter date is on or before the
+given date (default: today, local time), earliest first.`,
+		values: map[string]*string{"--repo": &repoPath, "--as-of": &asOf},
+		bools:  map[string]*bool{"--json": &jsonOutput},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Due(ctx, asOf)
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "due", result)
+	}
+	fmt.Fprintf(s.out, "%d page(s) due as of %s\n", len(result.Pages), result.AsOf)
+	for _, page := range result.Pages {
+		printCatalogEntry(s.out, page)
+	}
+	return core.ExitOK
+}
+
+func runPending(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, kind, limitText := global.repo, global.json || hasFlag(args, "--json"), "", ""
+	flags := flagSet{
+		command: "pending",
+		usage: `Usage: lore [--repo PATH] pending [--kind TOKEN] [--limit N] [--json]
+
+List captured sources that no page cites and that have no integration record,
+oldest first. Cite a source from a page (lore save records it) or run
+"lore integrate" to clear it.`,
+		values: map[string]*string{"--repo": &repoPath, "--kind": &kind, "--limit": &limitText},
+		bools:  map[string]*bool{"--json": &jsonOutput},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	limit, apiErr := parseIntFlag("--limit", limitText, core.DefaultPendingLimit, 1, core.MaximumPendingLimit)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Pending(ctx, core.PendingOptions{Kind: kind, Limit: limit})
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "pending", result)
+	}
+	fmt.Fprintf(s.out, "%d pending source(s)\n", result.Total)
+	for _, source := range result.Sources {
+		label := source.Kind
+		if len(source.Tags) > 0 {
+			label += " #" + strings.Join(source.Tags, " #")
+		}
+		fmt.Fprintf(s.out, "- %s  [%s] %d bytes\n  %s\n", source.Path, label, source.Bytes, source.Snippet)
+	}
+	return core.ExitOK
+}
+
+func runIntegrate(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
+	var into []string
+	flags := flagSet{
+		command: "integrate",
+		usage: `Usage: lore [--repo PATH] integrate SOURCE... [--into PAGE ...] [--json]
+
+Mark sources as processed so they leave "lore pending". --into names a page
+that absorbed them and is repeatable; omit it for a source that was read and
+yielded nothing worth keeping. Only source frontmatter changes, in the working
+tree; run "lore save" to commit.`,
+		values:  map[string]*string{"--repo": &repoPath},
+		bools:   map[string]*bool{"--json": &jsonOutput},
+		lists:   map[string]*[]string{"--into": &into},
+		maxArgs: -1,
+	}
+	references, helped, apiErr := flags.parse(args, s.out)
+	if helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Integrate(ctx, references, into)
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "integrate", result)
+	}
+	fmt.Fprintf(s.out, "Marked %d source(s) integrated; run \"lore save\" to commit\n", len(result.Sources))
+	return core.ExitOK
+}
+
+func runRecall(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
+	var text, file, pagesText, sourcesText, neighborsText, minScoreText string
+	flags := flagSet{
+		command: "recall",
+		usage: `Usage: lore [--repo PATH] recall [--text STRING | --file PATH] [options]
+
+Surface what the repository already knows about a passage of text. The cue is
+the passage itself (a finding, lead, or note), read from standard input unless
+--text or --file is given; no query needs to be composed. Results are pages
+that the cue names by title or alias, pages and sources sharing its distinctive
+terms, and pages linked to the matches. Weak evidence returns nothing.
+
+Options:
+  --pages N       maximum page matches (default 6)
+  --sources N     maximum source matches (default 4)
+  --neighbors N   maximum linked pages added around matches (default 4)
+  --min-score X   evidence threshold for term-only matches (default 3.0)
+  --json`,
+		values: map[string]*string{
+			"--repo": &repoPath, "--text": &text, "--file": &file, "--pages": &pagesText,
+			"--sources": &sourcesText, "--neighbors": &neighborsText, "--min-score": &minScoreText,
+		},
+		bools: map[string]*bool{"--json": &jsonOutput},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	options := core.RecallOptions{}
+	var apiErr *core.APIError
+	if options.PageLimit, apiErr = parseIntFlag("--pages", pagesText, 0, 1, recall.MaximumLimit); apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	if options.SourceLimit, apiErr = parseIntFlag("--sources", sourcesText, 0, 1, recall.MaximumLimit); apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	if options.Neighbors, apiErr = parseIntFlag("--neighbors", neighborsText, 0, 1, recall.MaximumLimit); apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	if minScoreText != "" {
+		parsed, err := strconv.ParseFloat(minScoreText, 64)
+		if err != nil || parsed <= 0 {
+			return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "invalid_min_score", "--min-score must be a positive number"))
+		}
+		options.MinScore = parsed
+	}
+	if text != "" && file != "" {
+		return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "conflicting_input", "--text and --file are mutually exclusive"))
+	}
+	cue := text
+	if cue == "" {
+		var reader io.Reader = s.in
+		if file != "" && file != "-" {
+			opened, err := os.Open(file)
+			if err != nil {
+				apiErr := core.NewError(core.ExitRuntime, "input_file_error", fmt.Sprintf("could not open recall cue file %q", file))
+				apiErr.Cause = err
+				return emitError(s, jsonOutput, apiErr)
+			}
+			defer opened.Close()
+			reader = opened
+		} else if stdinIsTerminal(s.in) {
+			return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "cue_required", "recall cue is required; pipe stdin or use --file/--text"))
+		}
+		body, err := captureinput.ReadBounded(reader, core.MaximumRecallCueBytes)
+		if err != nil {
+			apiErr := core.NewError(core.ExitValidation, "cue_unreadable", "could not read a UTF-8 recall cue within the size limit")
+			apiErr.Cause = err
+			return emitError(s, jsonOutput, apiErr)
+		}
+		cue = string(body)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Recall(ctx, cue, options)
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "recall", result)
+	}
+	if result.Abstained {
+		fmt.Fprintln(s.out, "Nothing relevant recalled")
+		return core.ExitOK
+	}
+	printMatches := func(heading string, matches []core.RecallMatch) {
+		if len(matches) == 0 {
+			return
+		}
+		fmt.Fprintf(s.out, "## %s\n", heading)
+		for _, match := range matches {
+			name := match.Title
+			if name == "" {
+				name = match.ID
+			}
+			why := []string{}
+			if len(match.Mentions) > 0 {
+				why = append(why, "names "+strings.Join(match.Mentions, ", "))
+			}
+			if len(match.Terms) > 0 {
+				why = append(why, "shares "+strings.Join(match.Terms, " "))
+			}
+			status := ""
+			if match.Status != "" && match.Status != "active" {
+				status = " " + match.Status
+			}
+			fmt.Fprintf(s.out, "- %s (%s) [%s%s; score %.2f]\n", name, match.Path, match.Kind, status, match.Score)
+			if match.Summary != "" {
+				fmt.Fprintf(s.out, "  %s\n", match.Summary)
+			}
+			fmt.Fprintf(s.out, "  why: %s\n", strings.Join(why, "; "))
+			if match.Snippet != "" {
+				fmt.Fprintf(s.out, "  L%d: %s\n", match.Line, match.Snippet)
+			}
+		}
+	}
+	printMatches("Pages", result.Pages)
+	if len(result.Neighbors) > 0 {
+		fmt.Fprintln(s.out, "## Linked pages")
+		for _, neighbor := range result.Neighbors {
+			fmt.Fprintf(s.out, "- %s (%s) [%s; via %s]\n", neighbor.Title, neighbor.Path, neighbor.Kind, neighbor.Via)
+			if neighbor.Summary != "" {
+				fmt.Fprintf(s.out, "  %s\n", neighbor.Summary)
+			}
+		}
+	}
+	printMatches("Sources", result.Sources)
+	return core.ExitOK
+}
+
+func runHealth(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
+	var maxBytesText, staleDaysText string
+	var rootKinds []string
+	flags := flagSet{
+		command: "health",
+		usage: `Usage: lore [--repo PATH] health [options]
+
+Report structural signs of decay among current pages: orphan_page,
+review_due, missing_summary, uncited_page, oversized_page, and stale_page.
+Findings never change the exit code; lint remains the integrity gate.
+
+Options:
+  --max-bytes N    oversized threshold (default 24576)
+  --stale-days N   untouched-without-review threshold (default 60)
+  --root-kind K    page kind exempt from orphan and citation checks;
+                   repeatable (default: map)
+  --json`,
+		values: map[string]*string{"--repo": &repoPath, "--max-bytes": &maxBytesText, "--stale-days": &staleDaysText},
+		bools:  map[string]*bool{"--json": &jsonOutput},
+		lists:  map[string]*[]string{"--root-kind": &rootKinds},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	options := core.HealthOptions{RootKinds: rootKinds}
+	var apiErr *core.APIError
+	if options.MaxBytes, apiErr = parseIntFlag("--max-bytes", maxBytesText, 0, 1, 64<<20); apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	if options.StaleDays, apiErr = parseIntFlag("--stale-days", staleDaysText, 0, 1, 36500); apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Health(ctx, options)
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "health", result)
+	}
+	fmt.Fprintf(s.out, "%d page(s), %d source(s), %d pending, %d finding(s)\n",
+		result.PageCount, result.SourceCount, result.PendingSources, len(result.Findings))
+	currentCode := ""
+	for _, finding := range result.Findings {
+		if finding.Code != currentCode {
+			currentCode = finding.Code
+			fmt.Fprintf(s.out, "\n## %s\n", currentCode)
+		}
+		fmt.Fprintf(s.out, "- %s (%s): %s\n", finding.Title, finding.Path, finding.Message)
+	}
+	return core.ExitOK
+}

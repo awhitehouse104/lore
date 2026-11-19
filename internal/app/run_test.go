@@ -302,6 +302,83 @@ func TestCaptureCLIRequiresExplicitSensitivity(t *testing.T) {
 	}
 }
 
+func TestCaptureUsesConfiguredDefaultSensitivity(t *testing.T) {
+	root := t.TempDir()
+	var stdout, stderr bytes.Buffer
+	if code := Run(context.Background(), []string{"init", root, "--no-git"}, strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("init returned %d: %s", code, stderr.String())
+	}
+	config := filepath.Join(root, "lore.yaml")
+	data, err := os.ReadFile(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = bytes.Replace(data, []byte("capture:\n"), []byte("capture:\n  default_sensitivity: sensitive\n"), 1)
+	if err := os.WriteFile(config, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	code := Run(context.Background(),
+		[]string{"--repo", root, "capture", "--kind", "note", "--origin", "test", "--no-commit", "--json"},
+		strings.NewReader("classified by default"), &stdout, &stderr)
+	var result struct {
+		Path string `json:"path"`
+	}
+	if code != 0 || json.Unmarshal(stdout.Bytes(), &result) != nil {
+		t.Fatalf("capture returned %d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
+	}
+	captured, err := os.ReadFile(filepath.Join(root, result.Path))
+	if err != nil || !strings.Contains(string(captured), "sensitivity: sensitive") {
+		t.Fatalf("configured default was not applied: %q, %v", captured, err)
+	}
+}
+
+func TestSingleWriterCommandsRoundTripThroughTheCLI(t *testing.T) {
+	root := t.TempDir()
+	run := func(stdin string, args ...string) (int, string, string) {
+		var stdout, stderr bytes.Buffer
+		code := Run(context.Background(), append([]string{"--repo", root}, args...), strings.NewReader(stdin), &stdout, &stderr)
+		return code, stdout.String(), stderr.String()
+	}
+	var stdout, stderr bytes.Buffer
+	if code := Run(context.Background(), []string{"init", root, "--no-git"}, strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("init returned %d: %s", code, stderr.String())
+	}
+	page := "---\nid: page_acme\ntitle: ACME protocol\nkind: domain\ncreated: \"2026-07-01\"\nupdated: \"2026-07-01\"\n" +
+		"status: active\nsensitivity: normal\nsummary: Automated certificate issuance.\nreview_after: \"2026-07-02\"\n---\nRenewal automation.\n"
+	if err := os.WriteFile(filepath.Join(root, "pages", "acme.md"), []byte(page), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errOut := run("unprocessed note", "capture", "--kind", "note", "--origin", "test", "--sensitivity", "normal", "--no-commit"); code != 0 {
+		t.Fatalf("capture: %d %q %q", code, out, errOut)
+	}
+	for _, check := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"catalog"}, "Automated certificate issuance."},
+		{[]string{"catalog", "--json"}, `"pending_sources":1`},
+		{[]string{"due", "--as-of", "2026-07-02"}, "1 page(s) due"},
+		{[]string{"pending"}, "unprocessed note"},
+		{[]string{"health", "--json"}, `"code":"orphan_page"`},
+		{[]string{"recall", "--text", "Does the ACME protocol cover this?"}, "names ACME protocol"},
+		{[]string{"recall", "--text", "Trucking routes in Ohio."}, "Nothing relevant recalled"},
+	} {
+		if code, out, errOut := run("", check.args...); code != 0 || !strings.Contains(out, check.want) {
+			t.Fatalf("%v: code=%d stdout=%q stderr=%q", check.args, code, out, errOut)
+		}
+	}
+	if code, out, _ := run("ACME protocol", "recall", "--json"); code != 0 || !strings.Contains(out, `"abstained":false`) {
+		t.Fatalf("recall from stdin: %d %q", code, out)
+	}
+	if code, out, _ := run("", "save", "--json"); code != core.ExitValidation || !strings.Contains(out, `"code":"git_required"`) {
+		t.Fatalf("save without Git should fail closed: %d %q", code, out)
+	}
+	if code, out, _ := run("", "catalog", "--bogus", "--json"); code != core.ExitUsage || !strings.Contains(out, `"code":"unknown_flag"`) {
+		t.Fatalf("unknown flag: %d %q", code, out)
+	}
+}
+
 func TestSearchAndReadJSON(t *testing.T) {
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
@@ -1167,7 +1244,8 @@ func TestJSONFlagProducesErrorEnvelopeRegardlessOfPosition(t *testing.T) {
 }
 
 func TestEveryCommandSupportsHelp(t *testing.T) {
-	for _, command := range []string{"init", "capture", "search", "read", "lint", "preflight", "preview", "commit", "transaction", "recover", "index", "recent", "version"} {
+	for _, command := range []string{"init", "capture", "search", "read", "lint", "preflight", "preview", "commit", "transaction", "recover", "index", "recent", "version",
+		"save", "catalog", "recall", "due", "pending", "integrate", "health"} {
 		t.Run(command, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			code := Run(context.Background(), []string{command, "--help"}, strings.NewReader(""), &stdout, &stderr)

@@ -69,6 +69,11 @@ environment overrides are intentionally unsupported.
 `capture.max_bytes` is the maximum exact input size. It must be positive and no
 greater than 67,108,864 bytes (64 MiB). The default is 4,194,304 bytes (4 MiB).
 
+`capture.default_sensitivity` is optional and unset by default. When set to
+`normal`, `sensitive`, or `local-only`, CLI `capture` uses it if
+`--sensitivity` is omitted. MCP capture always requires an explicit value.
+Binaries older than this field reject a configuration that includes it.
+
 ## Index
 
 - `backend` is `auto`, `index`, or `filesystem` and supplies the default when
