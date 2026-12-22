@@ -7,6 +7,35 @@ Milestones 1–5 and the complete release matrix are finished.
 
 ## Post-v0.4 maintenance
 
+- **Living-brain maintenance (v0.5 scope):** completed 2026-12-21 from the
+  owner-approved `docs/spec-living-brain-v0.5.md`; not yet tagged or released.
+  - *Index fix:* SQLite 3.53.3 FTS5 `secure-delete` can leave deleted rows in a
+    prefix index whose entries span several pages of a multi-segment index,
+    which returned wrong matches and failed `index update` with a checksum
+    mismatch. An update that changes or removes any document now rebuilds the
+    FTS table from `documents` inside its transaction; add-only updates stay
+    incremental and `secure-delete` stays on. Post-write refresh also makes one
+    forced rebuild when the index is corrupt, incompatible, or unverifiable.
+  - *Recall* defaults to current pages, with `--all` for archived and
+    superseded ones, and accepts `--sources 0` and `--neighbors 0`.
+  - *Expiration:* optional `expires_after` page field and `lore prune-expired`,
+    a dry run unless `--apply` is given. It keeps pages that surviving pages
+    link to, and pages whose exact content is not committed, so every removal
+    is recoverable from Git. It never commits.
+  - *Health* no longer recommends splitting, reports size and page counts, and
+    reads an optional `health` section of `lore.yaml` for thresholds, budgets,
+    and citation exemptions. Older binaries reject a configuration that
+    includes that section. Shared agent guidance now also prefers compressing
+    and pruning over splitting.
+  - *Pending:* `lore capture --integrated` and `lore integrate --before DATE`.
+  - *MCP:* local stdio principals with every sensitivity gain `lore_catalog`,
+    `lore_recall`, `lore_due`, and `lore_health`. `lore_save` additionally needs
+    the launcher flag `--allow-single-writer-save`. None is registered for HTTP.
+
+  `go vet ./...`, `go test ./...`, `go test -race ./...`, and
+  `go build ./cmd/lore` all pass. The original failing index and the
+  health, catalog, recall, and lint commands were also checked against
+  disposable clones of a real repository.
 - **Single-writer knowledge commands:** completed 2026-11-18, with owner-approved
   scope for a new CLI surface. A repository with one writer can now edit pages
   directly and run `lore save`, which sets `updated` dates on changed pages,
@@ -21,8 +50,8 @@ Milestones 1–5 and the complete release matrix are finished.
   due, unsummarized, uncited, oversized, and stale pages. Optional
   `capture.default_sensitivity` lets CLI capture omit `--sensitivity`. Recall
   remains deterministic and lexical: no embeddings, LLM call, or new
-  dependency. These commands are CLI-only, apply no sensitivity filtering, and
-  have no MCP tools; transactions remain the contract for multi-writer and
+  dependency. These commands were CLI-only at this point (see the later MCP
+  entry above) and apply no sensitivity filtering; transactions remain the contract for multi-writer and
   MCP use. Recall thresholds are initial values to tune against real
   repositories. `go vet ./...`, `go test ./...`, focused `go test -race`, and
   `go build ./cmd/lore` all pass.

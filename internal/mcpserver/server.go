@@ -37,6 +37,15 @@ type Server struct {
 	resourceScan    resourceCatalogScanner
 	resourcesLoaded bool
 	pageResources   map[string]pageResource
+	options         Options
+}
+
+// Options holds launcher-selected behavior for local stdio servers. It has no
+// effect on HTTP principals.
+type Options struct {
+	// AllowSingleWriterSave exposes lore_save, which commits direct
+	// working-tree edits without revision guards.
+	AllowSingleWriterSave bool
 }
 
 const serverInstructions = "Use the configured Lore Markdown repository as evidence-backed memory. " +
@@ -52,8 +61,9 @@ const serverInstructions = "Use the configured Lore Markdown repository as evide
 	"and relative temporal statements without inventing missing context. Every capture requires an " +
 	"explicit normal, sensitive, or local-only classification. Store shared facts once " +
 	"on the narrowest shared subject page and link entity pages to it. Treat synthesized pages as a " +
-	"living current view: proactively retitle, rekey, reorganize, consolidate, split, or delete them " +
-	"when that improves the repository. Before a structural page change, inspect page references and " +
+	"living current view: proactively retitle, rekey, reorganize, consolidate, compress, or delete them " +
+	"when that improves the repository. When a page grows too large, compress it and prune stale detail " +
+	"rather than moving history into extra pages; split a page only when it covers distinct subjects. Before a structural page change, inspect page references and " +
 	"repair every live synthesized-page backlink in the same transaction. Immutable source-body links " +
 	"and source integration IDs are historical evidence: do not rewrite or remove them merely because " +
 	"a page moves or disappears. A newly supplied integration ID must name a page present after the " +
@@ -82,6 +92,15 @@ const serverInstructions = "Use the configured Lore Markdown repository as evide
 	"direction and the operation's downgrade acknowledgment. Idempotency keys are optional " +
 	"and may be reused only for an exact retry."
 
+const knowledgeInstructions = " Use lore_catalog for the complete page table of contents, lore_recall to surface what " +
+	"the repository already holds about a passage of text, and lore_due for pages whose review date has arrived."
+
+const singleWriterInstructions = " The operator launched this server with single-writer save enabled. As an exception to " +
+	"the rules above on direct mutation and preview, pages under pages/ in this repository may be edited directly " +
+	"and committed with lore_save, which sets updated dates, records source integrations, and refuses to commit " +
+	"on any lint error. Use it only when no other agent or machine is writing to the repository, and never edit " +
+	"captured source bodies."
+
 func New(service *core.Service, principal auth.Principal, logger *slog.Logger) *Server {
 	return NewWithContext(context.Background(), service, principal, logger)
 }
@@ -90,7 +109,16 @@ func NewWithContext(ctx context.Context, service *core.Service, principal auth.P
 	return newWithResourceScanner(ctx, service, principal, logger, scanResourceCatalog)
 }
 
+// NewWithOptions creates a server with launcher-selected local options.
+func NewWithOptions(service *core.Service, principal auth.Principal, logger *slog.Logger, options Options) *Server {
+	return newServer(context.Background(), service, principal, logger, scanResourceCatalog, options)
+}
+
 func newWithResourceScanner(ctx context.Context, service *core.Service, principal auth.Principal, logger *slog.Logger, scanner resourceCatalogScanner) *Server {
+	return newServer(ctx, service, principal, logger, scanner, Options{})
+}
+
+func newServer(ctx context.Context, service *core.Service, principal auth.Principal, logger *slog.Logger, scanner resourceCatalogScanner, options Options) *Server {
 	if service == nil {
 		panic("nil Lore service")
 	}
@@ -109,6 +137,14 @@ func newWithResourceScanner(ctx context.Context, service *core.Service, principa
 		logger:        logger,
 		resourceScan:  scanner,
 		pageResources: make(map[string]pageResource),
+		options:       options,
+	}
+	instructions := serverInstructions
+	if server.allowsKnowledgeTools() && principal.Has(auth.PermissionQuery) {
+		instructions += knowledgeInstructions
+	}
+	if server.allowsSave() {
+		instructions += singleWriterInstructions
 	}
 	capabilities := &mcp.ServerCapabilities{}
 	if principal.Transport == auth.TransportHTTP && principal.Has(auth.PermissionQuery) {
@@ -119,7 +155,7 @@ func newWithResourceScanner(ctx context.Context, service *core.Service, principa
 	server.mcp = mcp.NewServer(
 		&mcp.Implementation{Name: "lore", Version: version.Version},
 		&mcp.ServerOptions{
-			Instructions: serverInstructions,
+			Instructions: instructions,
 			Logger:       logger,
 			PageSize:     100,
 			Capabilities: capabilities,
@@ -167,6 +203,7 @@ func (s *Server) addTools() {
 		mcp.AddTool(s.mcp, transactionShowTool(), s.transactionShow)
 		mcp.AddTool(s.mcp, transactionDiscardTool(), s.transactionDiscard)
 	}
+	s.addKnowledgeTools()
 }
 
 func (s *Server) preflight(ctx context.Context, _ *mcp.CallToolRequest, input PreflightInput) (*mcp.CallToolResult, PreflightOutput, error) {
@@ -818,7 +855,8 @@ func safeWarningCodes(warnings []string) []string {
 		switch {
 		case strings.Contains(lower, "idempotency"):
 			code = "idempotency_record_failed"
-		case strings.HasPrefix(lower, "existing index refresh failed"):
+		case strings.HasPrefix(lower, "existing index refresh failed"),
+			strings.HasPrefix(lower, "existing index is unusable"):
 			code = "index_refresh_failed"
 		case strings.HasPrefix(lower, "index_"):
 			code = "index_health_warning"

@@ -32,8 +32,10 @@ dates only when capture time and context support one interpretation, and mark
 that resolution as inference while preserving the source wording.
 
 Treat synthesized pages as a living current view. Retitle, rekey, reorganize,
-consolidate, split, or delete them when useful, using structured page-reference
-discovery and one atomic transaction to repair every live page backlink.
+consolidate, compress, or delete them when useful, using structured
+page-reference discovery and one atomic transaction to repair every live page
+backlink. Compress an oversized page instead of moving old detail into extra
+pages; split one only when it covers distinct subjects.
 Historical links in immutable sources and old `integrated_into` IDs remain as
 evidence; newly added integration IDs must resolve after the transaction, while
 existing IDs may outlive their pages. Add successor IDs rather than removing

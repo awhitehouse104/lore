@@ -8,6 +8,8 @@ import (
 	"strings"
 	"unicode"
 
+	"lore/internal/docs"
+
 	"go.yaml.in/yaml/v4"
 )
 
@@ -21,6 +23,9 @@ const (
 	MaximumCandidateMultiplier = 100
 	MaximumMinimumCandidates   = 10_000
 	MaximumMaximumCandidates   = 100_000
+	DefaultHealthMaxPageBytes  = 24 * 1024
+	DefaultHealthStaleDays     = 60
+	DefaultHealthRootKind      = "map"
 )
 
 type Config struct {
@@ -28,6 +33,7 @@ type Config struct {
 	Git     GitConfig     `yaml:"git"`
 	Capture CaptureConfig `yaml:"capture"`
 	Index   IndexConfig   `yaml:"index"`
+	Health  HealthConfig  `yaml:"health"`
 }
 
 type GitConfig struct {
@@ -53,6 +59,20 @@ type IndexConfig struct {
 	MaximumCandidates   int    `yaml:"maximum_candidates"`
 }
 
+// HealthConfig sets the thresholds and exemptions used by lore health.
+type HealthConfig struct {
+	MaxPageBytes int `yaml:"max_page_bytes"`
+	// MaxTotalBytes and MaxActivePages are repository-wide budgets; zero
+	// disables them.
+	MaxTotalBytes  int `yaml:"max_total_bytes"`
+	MaxActivePages int `yaml:"max_active_pages"`
+	StaleDays      int `yaml:"stale_days"`
+	// RootKinds are exempt from the orphan and citation checks.
+	RootKinds []string `yaml:"root_kinds"`
+	// UncitedExemptKinds are additionally exempt from the citation check.
+	UncitedExemptKinds []string `yaml:"uncited_exempt_kinds"`
+}
+
 func Defaults() Config {
 	return Config{
 		Version: 1,
@@ -72,6 +92,11 @@ func Defaults() Config {
 			CandidateMultiplier: DefaultCandidateMultiplier,
 			MinimumCandidates:   DefaultMinimumCandidates,
 			MaximumCandidates:   DefaultMaximumCandidates,
+		},
+		Health: HealthConfig{
+			MaxPageBytes: DefaultHealthMaxPageBytes,
+			StaleDays:    DefaultHealthStaleDays,
+			RootKinds:    []string{DefaultHealthRootKind},
 		},
 	}
 }
@@ -166,6 +191,32 @@ func (c Config) Validate() error {
 	}
 	if c.Index.MaximumCandidates < c.Index.MinimumCandidates {
 		return fmt.Errorf("index.maximum_candidates must not be less than index.minimum_candidates")
+	}
+	return c.Health.validate()
+}
+
+func (h HealthConfig) validate() error {
+	if h.MaxPageBytes <= 0 {
+		return fmt.Errorf("health.max_page_bytes must be positive")
+	}
+	if h.MaxTotalBytes < 0 {
+		return fmt.Errorf("health.max_total_bytes must not be negative")
+	}
+	if h.MaxActivePages < 0 {
+		return fmt.Errorf("health.max_active_pages must not be negative")
+	}
+	if h.StaleDays <= 0 {
+		return fmt.Errorf("health.stale_days must be positive")
+	}
+	for _, kind := range h.RootKinds {
+		if !docs.ValidToken(kind) {
+			return fmt.Errorf("health.root_kinds must contain only valid page kinds")
+		}
+	}
+	for _, kind := range h.UncitedExemptKinds {
+		if !docs.ValidToken(kind) {
+			return fmt.Errorf("health.uncited_exempt_kinds must contain only valid page kinds")
+		}
 	}
 	return nil
 }

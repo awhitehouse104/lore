@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"lore/internal/catalog"
+	"lore/internal/config"
 	"lore/internal/docs"
 	"lore/internal/lint"
 	"lore/internal/lock"
@@ -19,12 +20,13 @@ import (
 // The operations in this file support a single-writer repository whose owner
 // edits pages directly and wants accumulated knowledge surfaced without
 // composing queries: an always-current catalog, cue-driven recall, review
-// dates, an integration backlog, and a structural health report. They are
-// local CLI operations and apply no sensitivity filtering.
+// dates, an integration backlog, and a structural health report. They apply no
+// sensitivity filtering, so adapters must expose them only to local callers
+// with access to every sensitivity.
 
 const (
-	DefaultHealthMaxBytes  = 24 * 1024
-	DefaultHealthStaleDays = 60
+	DefaultHealthMaxBytes  = config.DefaultHealthMaxPageBytes
+	DefaultHealthStaleDays = config.DefaultHealthStaleDays
 	DefaultPendingLimit    = 200
 	MaximumPendingLimit    = 5000
 	pendingSnippetLimit    = 160
@@ -129,6 +131,11 @@ func (s *Service) today() string {
 	return clock.Now().Format("2006-01-02")
 }
 
+func validISODate(value string) bool {
+	parsed, err := time.Parse("2006-01-02", value)
+	return err == nil && parsed.Format("2006-01-02") == value
+}
+
 // Catalog
 
 type CatalogOptions struct {
@@ -145,6 +152,7 @@ type CatalogEntry struct {
 	Status       string   `json:"status"`
 	Updated      string   `json:"updated"`
 	ReviewAfter  string   `json:"review_after,omitempty"`
+	ExpiresAfter string   `json:"expires_after,omitempty"`
 	Summary      string   `json:"summary"`
 	Aliases      []string `json:"aliases"`
 	Tags         []string `json:"tags"`
@@ -211,6 +219,7 @@ func catalogEntry(graph *knowledgeGraph, node *pageNode) CatalogEntry {
 		Status:       page.Status,
 		Updated:      string(page.Updated),
 		ReviewAfter:  string(page.ReviewAfter),
+		ExpiresAfter: string(page.ExpiresAfter),
 		Summary:      strings.TrimSpace(page.Summary),
 		Aliases:      append([]string{}, page.Aliases...),
 		Tags:         append([]string{}, page.Tags...),
@@ -236,7 +245,7 @@ func (s *Service) Due(ctx context.Context, asOf string) (DueResult, error) {
 	result := DueResult{SchemaVersion: SchemaVersion, Pages: []CatalogEntry{}, Warnings: []catalog.Warning{}}
 	if asOf == "" {
 		asOf = s.today()
-	} else if parsed, err := time.Parse("2006-01-02", asOf); err != nil || parsed.Format("2006-01-02") != asOf {
+	} else if !validISODate(asOf) {
 		return result, NewError(ExitUsage, "invalid_date", "--as-of must be an ISO YYYY-MM-DD date")
 	}
 	result.AsOf = asOf
@@ -382,16 +391,9 @@ func (s *Service) Integrate(ctx context.Context, references, pageReferences []st
 		apiErr.Cause = err
 		return result, apiErr
 	}
-	pageIDs := []string{}
-	for _, reference := range pageReferences {
-		document, err := scanned.Resolve(s.Repo, reference)
-		if err != nil {
-			return result, referenceResolutionError(reference, err)
-		}
-		if document.Page == nil {
-			return result, NewError(ExitValidation, "page_required", "--into must name a synthesized page")
-		}
-		pageIDs = append(pageIDs, document.Page.ID)
+	pageIDs, apiErr := s.integrationPageIDs(scanned, pageReferences)
+	if apiErr != nil {
+		return result, apiErr
 	}
 	targets := make([]*docs.Document, 0, len(references))
 	for _, reference := range references {
@@ -404,6 +406,79 @@ func (s *Service) Integrate(ctx context.Context, references, pageReferences []st
 		}
 		targets = append(targets, document)
 	}
+	return s.stampSources(result, targets, now, pageIDs)
+}
+
+type IntegrateBeforeOptions struct {
+	// Before is an ISO date; only sources captured on an earlier UTC date match.
+	Before string
+	// Kind optionally restricts the match to one source kind.
+	Kind string
+	// Into optionally names the pages that absorbed the sources.
+	Into []string
+}
+
+// IntegrateBefore clears the pending backlog older than a date in one step.
+// Like Integrate, it leaves the change uncommitted. With no matching source it
+// succeeds, changes nothing, and reports no integration time.
+func (s *Service) IntegrateBefore(ctx context.Context, options IntegrateBeforeOptions) (result IntegrateResult, returnErr error) {
+	result = IntegrateResult{SchemaVersion: SchemaVersion, Sources: []string{}, Into: []string{}}
+	if s == nil || s.Repo == nil || s.Clock == nil {
+		return result, NewError(ExitRuntime, "service_unavailable", "repository service is not fully configured")
+	}
+	if !validISODate(options.Before) {
+		return result, NewError(ExitUsage, "invalid_date", "--before must be an ISO YYYY-MM-DD date")
+	}
+	now := s.Clock.Now().UTC()
+	release, apiErr := s.lockForWrite(ctx, "integrate", now, &returnErr)
+	if apiErr != nil {
+		return result, apiErr
+	}
+	defer release()
+
+	graph, err := s.scanGraph(ctx)
+	if err != nil {
+		return result, err
+	}
+	pageIDs, apiErr := s.integrationPageIDs(catalog.Catalog{Documents: graph.documents}, options.Into)
+	if apiErr != nil {
+		return result, apiErr
+	}
+	targets := []*docs.Document{}
+	for path, document := range graph.sources {
+		if !graph.pending(path) || (options.Kind != "" && document.Source.Kind != options.Kind) {
+			continue
+		}
+		captured, err := time.Parse(time.RFC3339, string(document.Source.CapturedAt))
+		if err != nil || captured.UTC().Format("2006-01-02") >= options.Before {
+			continue
+		}
+		targets = append(targets, document)
+	}
+	if len(targets) == 0 {
+		result.Into = pageIDs
+		return result, nil
+	}
+	sort.Slice(targets, func(i, j int) bool { return targets[i].Path < targets[j].Path })
+	return s.stampSources(result, targets, now, pageIDs)
+}
+
+func (s *Service) integrationPageIDs(scanned catalog.Catalog, references []string) ([]string, *APIError) {
+	pageIDs := []string{}
+	for _, reference := range references {
+		document, err := scanned.Resolve(s.Repo, reference)
+		if err != nil {
+			return nil, referenceResolutionError(reference, err)
+		}
+		if document.Page == nil {
+			return nil, NewError(ExitValidation, "page_required", "--into must name a synthesized page")
+		}
+		pageIDs = append(pageIDs, document.Page.ID)
+	}
+	return pageIDs, nil
+}
+
+func (s *Service) stampSources(result IntegrateResult, targets []*docs.Document, now time.Time, pageIDs []string) (IntegrateResult, error) {
 	for _, document := range targets {
 		if apiErr := s.stampSource(document, now, pageIDs); apiErr != nil {
 			return result, apiErr
@@ -669,6 +744,12 @@ type RecallOptions struct {
 	MinScore    float64
 	// Neighbors bounds linked pages added around the direct page matches.
 	Neighbors int
+	// NoSources and NoNeighbors omit those sections; a zero limit instead
+	// selects its default.
+	NoSources   bool
+	NoNeighbors bool
+	// All includes archived and superseded pages.
+	All bool
 }
 
 const (
@@ -741,7 +822,16 @@ func (s *Service) Recall(ctx context.Context, cue string, options RecallOptions)
 		return result, err
 	}
 	result.Warnings = graph.warnings
-	ranked := recall.Rank(graph.documents, cue, recall.Options{
+	documents := graph.documents
+	if !options.All {
+		documents = make([]*docs.Document, 0, len(graph.documents))
+		for _, document := range graph.documents {
+			if document.Page == nil || pageCurrent(document.Page) {
+				documents = append(documents, document)
+			}
+		}
+	}
+	ranked := recall.Rank(documents, cue, recall.Options{
 		PageLimit:   options.PageLimit,
 		SourceLimit: options.SourceLimit,
 		MinScore:    options.MinScore,
@@ -752,12 +842,17 @@ func (s *Service) Recall(ctx context.Context, cue string, options RecallOptions)
 		included[hit.Document.Path] = true
 		result.Pages = append(result.Pages, recallMatch(hit))
 	}
-	for _, hit := range ranked.Sources {
-		result.Sources = append(result.Sources, recallMatch(hit))
+	if !options.NoSources {
+		for _, hit := range ranked.Sources {
+			result.Sources = append(result.Sources, recallMatch(hit))
+		}
 	}
 	neighbors := options.Neighbors
 	if neighbors == 0 {
 		neighbors = DefaultRecallNeighbors
+	}
+	if options.NoNeighbors {
+		neighbors = 0
 	}
 	for _, hit := range ranked.Pages {
 		node := graph.pages[hit.Document.Path]
@@ -765,11 +860,11 @@ func (s *Service) Recall(ctx context.Context, cue string, options RecallOptions)
 			if len(result.Neighbors) >= neighbors {
 				break
 			}
-			if included[target] {
+			page := graph.pages[target].document.Page
+			if included[target] || (!options.All && !pageCurrent(page)) {
 				continue
 			}
 			included[target] = true
-			page := graph.pages[target].document.Page
 			result.Neighbors = append(result.Neighbors, RecallNeighbor{
 				Path:    target,
 				ID:      page.ID,
@@ -807,6 +902,8 @@ func recallMatch(hit recall.Hit) RecallMatch {
 
 // Health
 
+// HealthOptions overrides the repository's health configuration. Zero values
+// and a nil RootKinds use the configured value.
 type HealthOptions struct {
 	MaxBytes  int
 	StaleDays int
@@ -823,33 +920,42 @@ type HealthFinding struct {
 }
 
 type HealthResult struct {
-	SchemaVersion  int               `json:"schema_version"`
-	AsOf           string            `json:"as_of"`
-	PageCount      int               `json:"page_count"`
-	SourceCount    int               `json:"source_count"`
-	PendingSources int               `json:"pending_sources"`
-	Findings       []HealthFinding   `json:"findings"`
-	Warnings       []catalog.Warning `json:"warnings"`
+	SchemaVersion int    `json:"schema_version"`
+	AsOf          string `json:"as_of"`
+	PageCount     int    `json:"page_count"`
+	// TotalPageBytes counts current (active and inactive) pages only.
+	TotalPageBytes    int `json:"total_page_bytes"`
+	ActivePageCount   int `json:"active_page_count"`
+	InactivePageCount int `json:"inactive_page_count"`
+	// ArchivedPageCount counts archived and superseded pages.
+	ArchivedPageCount int               `json:"archived_page_count"`
+	ExpiredPageCount  int               `json:"expired_page_count"`
+	SourceCount       int               `json:"source_count"`
+	PendingSources    int               `json:"pending_sources"`
+	Findings          []HealthFinding   `json:"findings"`
+	Warnings          []catalog.Warning `json:"warnings"`
 }
 
 // Health reports structural signs that knowledge is rotting: pages nothing
-// links to, pages past review, pages with no summary or no evidence, pages
-// too large to stay coherent, and pages untouched with no review date. It
-// never fails on findings; lint remains the integrity gate.
+// links to, pages past review or expiration, pages with no summary or no
+// evidence, pages too large to stay coherent, pages untouched with no review
+// date, and a repository over its configured budgets. It never fails on
+// findings; lint remains the integrity gate.
 func (s *Service) Health(ctx context.Context, options HealthOptions) (HealthResult, error) {
 	result := HealthResult{SchemaVersion: SchemaVersion, Findings: []HealthFinding{}, Warnings: []catalog.Warning{}}
-	if options.MaxBytes <= 0 {
-		options.MaxBytes = DefaultHealthMaxBytes
-	}
-	if options.StaleDays <= 0 {
-		options.StaleDays = DefaultHealthStaleDays
-	}
-	if options.RootKinds == nil {
-		options.RootKinds = []string{"map"}
-	}
 	graph, err := s.scanGraph(ctx)
 	if err != nil {
 		return result, err
+	}
+	settings := s.Repo.Config.Health
+	if options.MaxBytes <= 0 {
+		options.MaxBytes = settings.MaxPageBytes
+	}
+	if options.StaleDays <= 0 {
+		options.StaleDays = settings.StaleDays
+	}
+	if options.RootKinds == nil {
+		options.RootKinds = settings.RootKinds
 	}
 	now := s.Clock.Now()
 	result.AsOf = now.Format("2006-01-02")
@@ -861,9 +967,16 @@ func (s *Service) Health(ctx context.Context, options HealthOptions) (HealthResu
 		node := graph.pages[path]
 		page := node.document.Page
 		if !pageCurrent(page) {
+			result.ArchivedPageCount++
 			continue
 		}
 		result.PageCount++
+		result.TotalPageBytes += len(node.document.Data)
+		if page.Status == "active" {
+			result.ActivePageCount++
+		} else {
+			result.InactivePageCount++
+		}
 		add := func(code, message string) {
 			result.Findings = append(result.Findings, HealthFinding{Code: code, Path: path, ID: page.ID, Title: page.Title, Message: message})
 		}
@@ -873,18 +986,32 @@ func (s *Service) Health(ctx context.Context, options HealthOptions) (HealthResu
 		if page.ReviewAfter != "" && string(page.ReviewAfter) <= result.AsOf {
 			add("review_due", "review_after "+string(page.ReviewAfter)+" has arrived")
 		}
+		if pageExpired(page, result.AsOf) {
+			result.ExpiredPageCount++
+			add("expired_page", "expires_after "+string(page.ExpiresAfter)+" has passed; delete or extend")
+		}
 		if strings.TrimSpace(page.Summary) == "" {
 			add("missing_summary", "no summary frontmatter for the catalog")
 		}
-		if len(node.sources) == 0 && !containsString(options.RootKinds, page.Kind) {
+		if len(node.sources) == 0 && !containsString(options.RootKinds, page.Kind) &&
+			!containsString(settings.UncitedExemptKinds, page.Kind) {
 			add("uncited_page", "cites no captured source")
 		}
 		if len(node.document.Data) > options.MaxBytes {
-			add("oversized_page", fmt.Sprintf("%d bytes exceeds %d; consider splitting", len(node.document.Data), options.MaxBytes))
+			add("oversized_page", fmt.Sprintf("%d bytes exceeds %d; compress, prune stale detail, or archive superseded content (avoid splitting into history shards)", len(node.document.Data), options.MaxBytes))
 		}
 		if page.ReviewAfter == "" && string(page.Updated) < staleBefore {
 			add("stale_page", fmt.Sprintf("not updated since %s and has no review_after", page.Updated))
 		}
+	}
+	addRepository := func(code, message string) {
+		result.Findings = append(result.Findings, HealthFinding{Code: code, Path: "pages/", Title: "Repository", Message: message})
+	}
+	if settings.MaxTotalBytes > 0 && result.TotalPageBytes > settings.MaxTotalBytes {
+		addRepository("repo_oversized", fmt.Sprintf("%d total page bytes exceeds the %d budget; compress or prune pages", result.TotalPageBytes, settings.MaxTotalBytes))
+	}
+	if settings.MaxActivePages > 0 && result.ActivePageCount > settings.MaxActivePages {
+		addRepository("too_many_pages", fmt.Sprintf("%d active pages exceeds the %d budget; consolidate, archive, or prune pages", result.ActivePageCount, settings.MaxActivePages))
 	}
 	sort.SliceStable(result.Findings, func(i, j int) bool {
 		if result.Findings[i].Code != result.Findings[j].Code {

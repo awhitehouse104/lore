@@ -58,6 +58,9 @@ type Page struct {
 	// ReviewAfter is an optional ISO date on or after which the page is due
 	// for review.
 	ReviewAfter TimestampString `yaml:"review_after,omitempty"`
+	// ExpiresAfter is an optional ISO date on or after which the page is
+	// eligible for pruning.
+	ExpiresAfter TimestampString `yaml:"expires_after,omitempty"`
 }
 
 // TimestampString accepts both YAML string and timestamp scalars while
@@ -313,6 +316,13 @@ func ValidatePage(page *Page) []error {
 	if page.ReviewAfter != "" {
 		if _, err := parseDate(string(page.ReviewAfter)); err != nil {
 			errs = append(errs, fmt.Errorf("review_after must be an ISO YYYY-MM-DD date"))
+		}
+	}
+	if page.ExpiresAfter != "" {
+		if expires, err := parseDate(string(page.ExpiresAfter)); err != nil {
+			errs = append(errs, fmt.Errorf("expires_after must be an ISO YYYY-MM-DD date"))
+		} else if createdErr == nil && expires.Before(created) {
+			errs = append(errs, fmt.Errorf("expires_after must not precede created"))
 		}
 	}
 	return errs

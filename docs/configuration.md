@@ -74,6 +74,35 @@ greater than 67,108,864 bytes (64 MiB). The default is 4,194,304 bytes (4 MiB).
 `--sensitivity` is omitted. MCP capture always requires an explicit value.
 Binaries older than this field reject a configuration that includes it.
 
+## Health
+
+The optional `health` section sets the defaults for `lore health` and the
+`lore_health` MCP tool:
+
+```yaml
+health:
+  max_page_bytes: 24576
+  max_total_bytes: 0
+  max_active_pages: 0
+  stale_days: 60
+  root_kinds: [map]
+  uncited_exempt_kinds: []
+```
+
+- `max_page_bytes` is the `oversized_page` threshold and must be positive.
+- `max_total_bytes` is a budget for all current pages together; exceeding it
+  reports `repo_oversized`. `0` disables it.
+- `max_active_pages` is a budget for active pages; exceeding it reports
+  `too_many_pages`. `0` disables it.
+- `stale_days` is the `stale_page` threshold and must be positive.
+- `root_kinds` lists page kinds exempt from both `orphan_page` and
+  `uncited_page`.
+- `uncited_exempt_kinds` lists further kinds exempt from `uncited_page` only,
+  such as playbooks or logs that are not expected to cite sources.
+
+`--max-bytes`, `--stale-days`, and `--root-kind` override the matching values.
+Binaries older than this section reject a configuration that includes it.
+
 ## Index
 
 - `backend` is `auto`, `index`, or `filesystem` and supplies the default when

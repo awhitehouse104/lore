@@ -52,8 +52,17 @@ type fakeIndexMaintenance struct {
 	status      loreindex.Status
 	statusErr   error
 	updateErr   error
+	buildErr    error
 	statusCalls int
 	updateCalls int
+	buildCalls  int
+	buildForced bool
+}
+
+func (m *fakeIndexMaintenance) Build(_ context.Context, options loreindex.BuildOptions) (loreindex.BuildResult, error) {
+	m.buildCalls++
+	m.buildForced = options.Force
+	return loreindex.BuildResult{IndexState: loreindex.StateFresh}, m.buildErr
 }
 
 func (m *fakeIndexMaintenance) Status(context.Context, bool) (loreindex.Status, error) {
@@ -260,8 +269,8 @@ func TestCaptureRefreshFailureDoesNotUndoCanonicalWrite(t *testing.T) {
 		result.Warnings[0] != "existing index refresh failed; run lore index update" {
 		t.Fatalf("result = %+v", result)
 	}
-	if maintenance.statusCalls != 1 || maintenance.updateCalls != 1 {
-		t.Fatalf("refresh calls: status=%d update=%d", maintenance.statusCalls, maintenance.updateCalls)
+	if maintenance.statusCalls != 1 || maintenance.updateCalls != 1 || maintenance.buildCalls != 0 {
+		t.Fatalf("refresh calls: status=%d update=%d build=%d", maintenance.statusCalls, maintenance.updateCalls, maintenance.buildCalls)
 	}
 	if _, err := os.Stat(filepath.Join(repo.Root, filepath.FromSlash(result.Path))); err != nil {
 		t.Fatalf("canonical source was undone: %v", err)

@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestParseDefaults(t *testing.T) {
 	cfg, err := Parse([]byte("version: 1\n"))
@@ -8,7 +11,7 @@ func TestParseDefaults(t *testing.T) {
 		t.Fatalf("Parse: %v", err)
 	}
 	want := Defaults()
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("config = %+v, want %+v", cfg, want)
 	}
 }
@@ -49,6 +52,7 @@ func TestParseRejectsUnknownKeys(t *testing.T) {
 		"version: 1\ngit:\n  surprise: true\n",
 		"version: 1\ncapture:\n  surprise: true\n",
 		"version: 1\nindex:\n  surprise: true\n",
+		"version: 1\nhealth:\n  surprise: true\n",
 	}
 	for _, data := range tests {
 		if _, err := Parse([]byte(data)); err == nil {
@@ -89,5 +93,27 @@ func TestCaptureDefaultSensitivityIsOptionalAndValidated(t *testing.T) {
 	}
 	if _, err := Parse([]byte("version: 1\ncapture:\n  default_sensitivity: public\n")); err == nil {
 		t.Fatal("an unknown default sensitivity must be rejected")
+	}
+}
+
+func TestParseHealth(t *testing.T) {
+	cfg, err := Parse([]byte("version: 1\nhealth:\n  max_total_bytes: 60000\n  root_kinds: []\n  uncited_exempt_kinds: [playbook, log]\n"))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	want := HealthConfig{
+		MaxPageBytes: 24576, MaxTotalBytes: 60000, StaleDays: 60,
+		RootKinds: []string{}, UncitedExemptKinds: []string{"playbook", "log"},
+	}
+	if !reflect.DeepEqual(cfg.Health, want) {
+		t.Fatalf("health = %+v, want %+v", cfg.Health, want)
+	}
+	for _, field := range []string{
+		"max_page_bytes: 0", "max_total_bytes: -1", "max_active_pages: -1", "stale_days: 0",
+		"root_kinds: [Bad Kind]", "uncited_exempt_kinds: ['']",
+	} {
+		if _, err := Parse([]byte("version: 1\nhealth:\n  " + field + "\n")); err == nil {
+			t.Errorf("Parse accepted health.%s", field)
+		}
 	}
 }

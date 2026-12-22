@@ -55,9 +55,14 @@ This file is the authoritative shared policy for Lore knowledge repositories.
 - Prefer updating an existing page when information concerns an existing
   entity.
 - Treat synthesized pages as a living current view, not an append-only record.
-  Proactively retitle, rekey, reorganize, consolidate, split, or delete pages
-  when that materially improves the repository's current organization. Git
-  retains the change history; raw sources retain the evidence.
+  Proactively retitle, rekey, reorganize, consolidate, compress, or delete
+  pages when that materially improves the repository's current organization.
+  Git retains the change history; raw sources retain the evidence.
+- When a page grows too large, compress it and prune stale detail. Do not move
+  old material into history or detail pages; split a page only when it covers
+  distinct subjects.
+- Give a volatile snapshot, temporary experiment, or dated watchlist an
+  `expires_after` date so it can be removed once it stops being useful.
 - Store a shared fact once on the narrowest page that naturally owns it. Link
   entity profiles to a shared subject, household, event, or plan page instead
   of copying the complete fact.
@@ -110,6 +115,9 @@ This file is the authoritative shared policy for Lore knowledge repositories.
   refuses to commit on any lint error. The direct-edit restrictions under
   Change workflow and Tool boundaries do not apply to pages there. Source
   bodies remain immutable in every repository.
+- Run `lore prune-expired` to review pages past their `expires_after` date and
+  `lore prune-expired --apply` to delete them, then `lore save`. It keeps a page
+  that a surviving page still links to; repair that link or extend the date.
 - Use this mode only when no other agent or machine writes to the repository.
 
 ## Tool boundaries

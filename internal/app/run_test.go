@@ -154,8 +154,8 @@ func TestMCPStdioKeepsStdoutProtocolClean(t *testing.T) {
 			}
 			if requestIndex == 2 {
 				tools := response["result"].(map[string]any)["tools"].([]any)
-				if len(tools) != 4 {
-					t.Fatalf("local-query advertised %d tools, want 4", len(tools))
+				if len(tools) != 7 {
+					t.Fatalf("local-query advertised %d tools, want 7", len(tools))
 				}
 			}
 		}
@@ -1245,7 +1245,7 @@ func TestJSONFlagProducesErrorEnvelopeRegardlessOfPosition(t *testing.T) {
 
 func TestEveryCommandSupportsHelp(t *testing.T) {
 	for _, command := range []string{"init", "capture", "search", "read", "lint", "preflight", "preview", "commit", "transaction", "recover", "index", "recent", "version",
-		"save", "catalog", "recall", "due", "pending", "integrate", "health"} {
+		"save", "catalog", "recall", "due", "pending", "integrate", "health", "prune-expired"} {
 		t.Run(command, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			code := Run(context.Background(), []string{command, "--help"}, strings.NewReader(""), &stdout, &stderr)
@@ -1253,5 +1253,93 @@ func TestEveryCommandSupportsHelp(t *testing.T) {
 				t.Fatalf("%s --help returned %d, stdout=%q stderr=%q", command, code, stdout.String(), stderr.String())
 			}
 		})
+	}
+}
+
+func TestLivingPageCommands(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "knowledge")
+	run := func(want int, args ...string) string {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		if code := Run(context.Background(), args, strings.NewReader(""), &stdout, &stderr); code != want {
+			t.Fatalf("Run(%v) returned %d, want %d: stdout=%q stderr=%q", args, code, want, stdout.String(), stderr.String())
+		}
+		return stdout.String() + stderr.String()
+	}
+	git := func(args ...string) {
+		t.Helper()
+		if output, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, output)
+		}
+	}
+	run(0, "init", root, "--no-git")
+	git("init", "-b", "main")
+	git("config", "user.name", "Lore Test")
+	git("config", "user.email", "lore@example.invalid")
+	page := func(name, id, title, extra, body string) {
+		t.Helper()
+		data := "---\nid: " + id + "\ntitle: " + title + "\nkind: note\ncreated: \"2020-01-01\"\nupdated: \"2020-01-01\"\n" + extra +
+			"sensitivity: normal\n---\n" + body + "\n"
+		if err := os.WriteFile(filepath.Join(root, "pages", name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	page("airships.md", "page_airships", "Airships", "status: active\nexpires_after: \"2020-02-01\"\n", "Helium.")
+	page("balloons.md", "page_balloons", "Balloons", "status: archived\n", "Hot air.")
+	run(0, "capture", "--repo", root, "--kind", "note", "--origin", "test", "--sensitivity", "normal", "--text", "Airships use helium", "--integrated", "--no-commit")
+	if output := run(0, "pending", "--repo", root); !strings.HasPrefix(output, "0 pending") {
+		t.Fatalf("pending = %q", output)
+	}
+	run(0, "save", "--repo", root)
+
+	recalled := run(0, "recall", "--repo", root, "--text", "Airships and Balloons", "--sources", "0", "--neighbors", "0")
+	if !strings.Contains(recalled, "page") || !strings.Contains(recalled, "Airships") || strings.Contains(recalled, "Balloons (") || strings.Contains(recalled, "## Sources") {
+		t.Fatalf("recall = %q", recalled)
+	}
+	if output := run(0, "recall", "--repo", root, "--text", "Airships and Balloons", "--all"); !strings.Contains(output, "Balloons (") {
+		t.Fatalf("recall --all = %q", output)
+	}
+	if output := run(0, "catalog", "--repo", root); !strings.Contains(output, "expires 2020-02-01") {
+		t.Fatalf("catalog = %q", output)
+	}
+	if output := run(0, "health", "--repo", root); !strings.Contains(output, "1 active, 0 inactive, 1 archived)") || !strings.Contains(output, "## expired_page") {
+		t.Fatalf("health = %q", output)
+	}
+
+	run(2, "integrate", "--repo", root, "--before", "2020-01-01", "src_x")
+	run(2, "integrate", "--repo", root, "--kind", "note", "src_x")
+	run(2, "integrate", "--repo", root, "--before", "yesterday")
+	if output := run(0, "integrate", "--repo", root, "--before", "2020-01-01"); output != "No matching pending sources\n" {
+		t.Fatalf("empty integrate = %q", output)
+	}
+
+	if output := run(0, "prune-expired", "--repo", root); !strings.Contains(output, "would remove: Airships") {
+		t.Fatalf("dry run = %q", output)
+	}
+	if _, err := os.Stat(filepath.Join(root, "pages", "airships.md")); err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		SchemaVersion int               `json:"schema_version"`
+		Applied       bool              `json:"applied"`
+		Removed       []json.RawMessage `json:"removed"`
+		WouldRemove   []json.RawMessage `json:"would_remove"`
+		Blocked       []json.RawMessage `json:"blocked"`
+	}
+	if err := json.Unmarshal([]byte(run(0, "prune-expired", "--repo", root, "--apply", "--json")), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.SchemaVersion != 1 || !result.Applied || len(result.Removed) != 1 || result.WouldRemove == nil || result.Blocked == nil {
+		t.Fatalf("apply = %+v", result)
+	}
+	run(0, "save", "--repo", root)
+	run(0, "lint", "--repo", root)
+}
+
+func TestMCPSingleWriterSaveFlagRequiresCuratingProfile(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := Run(context.Background(), []string{"mcp", "stdio", "--profile", "local-query", "--allow-single-writer-save"}, strings.NewReader(""), &stdout, &stderr)
+	if code != 2 || !strings.Contains(stderr.String(), "--allow-single-writer-save") {
+		t.Fatalf("code=%d stderr=%q", code, stderr.String())
 	}
 }

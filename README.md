@@ -301,6 +301,7 @@ printf '%s' "$FINDING" | lore --repo PATH recall
 lore --repo PATH due
 lore --repo PATH pending
 lore --repo PATH health
+lore --repo PATH prune-expired
 ```
 
 A repository with one writer can skip transactions: edit pages directly and

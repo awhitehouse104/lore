@@ -127,6 +127,7 @@ lore capture \
   [--origin-ref STRING] \
   [--tag STRING ...] \
   [--text STRING | --file PATH] \
+  [--integrated] \
   [--allow-empty] \
   [--no-commit] \
   [--push | --no-push] \
@@ -140,6 +141,11 @@ valid UTF-8. Prefer stdin to `--text` for private material.
 
 Capture validates metadata before acquiring the repository write lock, then
 publishes one no-clobber source file.
+
+`--integrated` stamps the new source with `integrated_at` equal to its capture
+time and an empty `integrated_into`. The source stays immutable and searchable
+but never appears in `lore pending`; use it for reference or archival material
+that no page needs to absorb.
 
 Auto-commit uses a path-limited Git commit:
 
@@ -535,7 +541,9 @@ The default limit is 20 and maximum is 200. A Git repository is required. Defaul
 
 These commands serve a repository with one writer who edits pages directly and
 wants accumulated knowledge surfaced without composing queries. They are local
-CLI operations: they apply no sensitivity filtering and have no MCP tools.
+operations that apply no sensitivity filtering. `catalog`, `recall`, `due`,
+`health`, and (when the launcher opts in) `save` also have local stdio MCP
+tools; none is ever available over HTTP.
 
 ### `save`
 
@@ -567,7 +575,7 @@ lore --repo PATH catalog [--kind TOKEN] [--all] [--json]
 ```
 
 Lists every current page grouped by kind with its `summary` frontmatter,
-`updated` and `review_after` dates, inbound and outbound page-link counts, and
+`updated`, `review_after`, and `expires_after` dates, inbound and outbound page-link counts, and
 cited-source count, plus repository source and pending totals. `--all` includes
 archived and superseded pages. The output is generated from Markdown on every
 call, so it cannot drift from the pages.
@@ -577,6 +585,7 @@ call, so it cannot drift from the pages.
 ```bash
 printf '%s' "$FINDING" | lore --repo PATH recall [--json]
 lore --repo PATH recall --file lead.md --pages 6 --sources 4 --neighbors 4
+lore --repo PATH recall --text "ruled-out ideas" --all --sources 0
 ```
 
 Surfaces what the repository already holds about a passage of text. The cue is
@@ -591,10 +600,13 @@ given, to a maximum of 1 MiB. Evidence is deterministic and lexical:
 - pages linked to or from the matched pages are added as `neighbors`, up to
   `--neighbors`.
 
+`--sources 0` and `--neighbors 0` omit those sections.
+
 Each match reports its strongest shared terms and best line. When nothing
 clears the threshold the result has `"abstained": true` and no matches; recall
-prefers silence to weak matches. Archived and superseded pages are included so
-that ruled-out ideas are recalled too.
+prefers silence to weak matches. Only current (`active` and `inactive`) pages
+are considered, both as matches and as neighbors; `--all` adds archived and
+superseded pages, for example to check whether an idea was already ruled out.
 
 ### `due`
 
@@ -610,6 +622,7 @@ earliest first. The default date is today in the local timezone.
 ```bash
 lore --repo PATH pending [--kind TOKEN] [--limit N] [--json]
 lore --repo PATH integrate SOURCE... [--into PAGE ...] [--json]
+lore --repo PATH integrate --before YYYY-MM-DD [--kind TOKEN] [--into PAGE ...] [--json]
 ```
 
 `pending` lists sources that no page links to and that have no `integrated_at`
@@ -618,6 +631,12 @@ page clears it, and `save` records the integration. `integrate` clears sources
 explicitly, for material that was read and yielded nothing worth citing;
 `--into` names an absorbing page and is repeatable. It rewrites only source
 frontmatter in the working tree, so run `save` afterwards.
+
+`--before` clears an old backlog in one step: it selects every pending source
+whose UTC `captured_at` date is strictly earlier than the given date, optionally
+limited to one `--kind`. It cannot be combined with `SOURCE` arguments. When
+nothing matches, it succeeds without changing anything and `integrated_at` is
+empty in the JSON result.
 
 ### `health`
 
@@ -632,28 +651,63 @@ the exit code; `lint` remains the integrity gate.
 | --- | --- |
 | `orphan_page` | No other page links to it. |
 | `review_due` | Its `review_after` date has arrived. |
+| `expired_page` | Its `expires_after` date has arrived; delete or extend it. |
 | `missing_summary` | It has no `summary` frontmatter for the catalog. |
 | `uncited_page` | It links to no captured source. |
-| `oversized_page` | It exceeds `--max-bytes` (default 24,576). |
+| `oversized_page` | It exceeds `--max-bytes` (default 24,576). Compress or prune it rather than splitting off history pages. |
 | `stale_page` | Not updated in `--stale-days` (default 60) and has no `review_after`. |
+| `repo_oversized` | Current pages together exceed `health.max_total_bytes`. |
+| `too_many_pages` | Active pages exceed `health.max_active_pages`. |
 
 Pages of a `--root-kind` (default `map`) are exempt from the orphan and
-citation checks.
+citation checks. Thresholds and exemptions come from the
+[`health` section](configuration.md#health) of `lore.yaml`; the flags override
+it. The two repository-wide budgets are off unless configured there, and their
+findings use the path `pages/`.
+
+The report also totals the bytes of current pages and counts active, inactive,
+archived (including superseded), and expired pages.
+
+### `prune-expired`
+
+```bash
+lore --repo PATH prune-expired [--as-of YYYY-MM-DD] [--apply] [--json]
+```
+
+Lists current pages whose optional `expires_after` date is on or before the
+given date (default: today in the local timezone). It is a dry run unless
+`--apply` is given. With `--apply` it takes the write lock and deletes the safe
+pages from the working tree without committing; inspect `git diff`, then run
+`save`.
+
+An expired page is kept and reported under `blocked` when:
+
+- `linked_from_surviving_page`: a page that is not being removed links to it,
+  so deleting it would break a link. Expired pages that link only to each other
+  are removed together, but a blocked page also blocks the pages it links to.
+- `uncommitted_changes`: its exact content is not in the `HEAD` commit, so Git
+  could not restore it. Commit it with `save` first.
+
+Links in immutable source bodies and `integrated_into` records never block
+removal. `--apply` refuses to run while any page is unreadable, because its
+links cannot be checked.
 
 ## `mcp`
 
 ```text
 lore mcp stdio --repo PATH \
   [--profile local-full|local-query] \
-  [--log-format text|json]
+  [--log-format text|json] \
+  [--allow-single-writer-save]
 
 lore [--json] mcp check-config [--config PATH]
 lore mcp serve [--config PATH]
 ```
 
 `stdio` serves exactly one repository over stdin/stdout. Its default profile is
-`local-full`; `local-query` exposes only authorized search, read, and resource
-operations. The profile is selected by the trusted process launcher and cannot
+`local-full`; `local-query` exposes only search, read, catalog, recall, due,
+and resource operations. `--allow-single-writer-save` adds the `lore_save` tool
+and requires `local-full`; see [mcp.md](mcp.md#single-writer-tools). The profile is selected by the trusted process launcher and cannot
 be changed by an MCP request. Protocol frames are the only stdout output.
 
 `check-config` strictly parses the external HTTP server configuration, resolves

@@ -160,6 +160,12 @@ Both can access `normal`, `sensitive`, and `local-only` because they run
 locally. A client cannot supply or override its principal, permissions, or
 sensitivities in tool arguments.
 
+The single-writer tools (`lore_catalog`, `lore_recall`, `lore_due`,
+`lore_health`, and `lore_save`) apply no sensitivity filtering. They exist only
+on local stdio for principals that can read every sensitivity and are never
+registered for HTTP. `lore_save` additionally requires the launcher flag
+`--allow-single-writer-save`, because it commits without revision guards.
+
 HTTP principals come only from strict external configuration. Every request is
 independently matched to exactly one protected bearer-token digest. Missing,
 malformed, duplicated, unknown, and wrongly encoded authorization values share

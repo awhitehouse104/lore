@@ -132,6 +132,11 @@ func (m *Manager) Update(ctx context.Context) (result UpdateResult, returnErr er
 		}
 		result.Deleted++
 	}
+	if result.Updated > 0 || result.Deleted > 0 {
+		if err := rebuildFTS(ctx, transaction); err != nil {
+			return result, classifyRuntime("index_update_failed", "could not rebuild the full-text index", err)
+		}
+	}
 
 	nextMetadata := map[string]string{
 		"index_schema_version": strconv.Itoa(IndexSchemaVersion),
@@ -238,7 +243,6 @@ type updateStatements struct {
 	updateDocument *sql.Stmt
 	deleteDocument *sql.Stmt
 	insertFTS      *sql.Stmt
-	deleteFTS      *sql.Stmt
 	insertTerm     *sql.Stmt
 	deleteTerms    *sql.Stmt
 }
@@ -258,8 +262,6 @@ func prepareUpdateStatements(ctx context.Context, transaction *sql.Tx) (*updateS
 		"DELETE FROM documents WHERE rowid=?",
 		`INSERT INTO documents_fts(rowid, title, aliases_text, tags_text, kind, path, body)
 		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		`INSERT INTO documents_fts(documents_fts, rowid, title, aliases_text, tags_text, kind, path, body)
-		 VALUES ('delete', ?, ?, ?, ?, ?, ?, ?)`,
 		"INSERT INTO document_terms(document_rowid, term, rune_length) VALUES (?, ?, ?)",
 		"DELETE FROM document_terms WHERE document_rowid=?",
 	}
@@ -279,9 +281,8 @@ func prepareUpdateStatements(ctx context.Context, transaction *sql.Tx) (*updateS
 		updateDocument: prepared[1],
 		deleteDocument: prepared[2],
 		insertFTS:      prepared[3],
-		deleteFTS:      prepared[4],
-		insertTerm:     prepared[5],
-		deleteTerms:    prepared[6],
+		insertTerm:     prepared[4],
+		deleteTerms:    prepared[5],
 	}, nil
 }
 
@@ -300,10 +301,21 @@ func (s *updateStatements) insert(ctx context.Context, document indexedDocument)
 	return s.insertTerms(ctx, rowID, document.LexicalTerms)
 }
 
+// rebuildFTS regenerates the external-content FTS index from the documents
+// table. Row-level FTS5 'delete' commands are deliberately not used: with
+// secure-delete enabled, SQLite 3.53.3 can leave deleted rows in a prefix index
+// whose entries span several pages of a multi-segment index, which returns
+// wrong matches and fails integrity-check. A handful of deletions can trigger
+// it, so no batch size is safe. A rebuild costs about as much as the full verification that
+// every update already runs, and keeps secure-delete enabled.
+func rebuildFTS(ctx context.Context, transaction *sql.Tx) error {
+	_, err := transaction.ExecContext(ctx, "INSERT INTO documents_fts(documents_fts) VALUES('rebuild')")
+	return err
+}
+
+// replace and delete change only the documents and document_terms tables; the
+// caller must run rebuildFTS before verification and commit.
 func (s *updateStatements) replace(ctx context.Context, old storedDocument, document indexedDocument) error {
-	if _, err := s.deleteFTS.ExecContext(ctx, ftsValues(old.RowID, old.indexedDocument)...); err != nil {
-		return err
-	}
 	if _, err := s.deleteTerms.ExecContext(ctx, old.RowID); err != nil {
 		return err
 	}
@@ -329,16 +341,10 @@ func (s *updateStatements) replace(ctx context.Context, old storedDocument, docu
 	if _, err := s.updateDocument.ExecContext(ctx, values...); err != nil {
 		return err
 	}
-	if _, err := s.insertFTS.ExecContext(ctx, ftsValues(old.RowID, document)...); err != nil {
-		return err
-	}
 	return s.insertTerms(ctx, old.RowID, document.LexicalTerms)
 }
 
 func (s *updateStatements) delete(ctx context.Context, document storedDocument) error {
-	if _, err := s.deleteFTS.ExecContext(ctx, ftsValues(document.RowID, document.indexedDocument)...); err != nil {
-		return err
-	}
 	if _, err := s.deleteTerms.ExecContext(ctx, document.RowID); err != nil {
 		return err
 	}
@@ -357,7 +363,7 @@ func (s *updateStatements) insertTerms(ctx context.Context, rowID int64, terms [
 
 func (s *updateStatements) close() {
 	for _, statement := range []*sql.Stmt{
-		s.insertDocument, s.updateDocument, s.deleteDocument, s.insertFTS, s.deleteFTS, s.insertTerm, s.deleteTerms,
+		s.insertDocument, s.updateDocument, s.deleteDocument, s.insertFTS, s.insertTerm, s.deleteTerms,
 	} {
 		if statement != nil {
 			_ = statement.Close()

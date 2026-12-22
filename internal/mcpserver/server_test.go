@@ -81,7 +81,10 @@ func TestModernProtocolListsAndCallsReadOnlyTools(t *testing.T) {
 	}
 	wantNames := []string{
 		"lore_capture",
+		"lore_catalog",
 		"lore_commit",
+		"lore_due",
+		"lore_health",
 		"lore_index_status",
 		"lore_lint",
 		"lore_page_references",
@@ -89,6 +92,7 @@ func TestModernProtocolListsAndCallsReadOnlyTools(t *testing.T) {
 		"lore_preview",
 		"lore_read",
 		"lore_read_many",
+		"lore_recall",
 		"lore_recent",
 		"lore_search",
 		"lore_transaction_discard",
@@ -474,7 +478,7 @@ func TestLegacyInitializeAndToolList(t *testing.T) {
 	})
 	list := readJSONLine(t, reader)
 	tools := list["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 14 {
+	if len(tools) != 18 {
 		t.Fatalf("legacy tool list = %#v", list)
 	}
 }
@@ -487,7 +491,7 @@ func expectedAnnotations(name string) (readOnly, idempotent, destructive bool) {
 		return false, false, false
 	case "lore_preflight":
 		return false, true, false
-	case "lore_commit", "lore_transaction_discard":
+	case "lore_commit", "lore_transaction_discard", "lore_save":
 		return false, true, true
 	default:
 		return true, true, false

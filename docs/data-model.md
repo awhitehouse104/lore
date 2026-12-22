@@ -135,10 +135,14 @@ Required fields:
 
 Optional `aliases` and `tags` are lists of non-empty strings. Page titles and aliases may not identify more than one page case-insensitively.
 
-Two further optional fields support the single-writer commands. `summary` is a
+Three further optional fields support the single-writer commands. `summary` is a
 one-line description shown by `lore catalog` and `lore recall`. `review_after`
 is an ISO `YYYY-MM-DD` date on or after which `lore due` and `lore health`
-report the page; an invalid date is a lint error.
+report the page; an invalid date is a lint error. `expires_after` is an ISO
+date, not before `created`, on or after which `lore health` reports the page
+and `lore prune-expired` may remove it. Use it for volatile snapshots,
+temporary experiments, and dated watchlists. Binaries older than this field
+ignore it.
 
 Transaction page creation and update always use a complete proposed document;
 Lore does not merge. A revision-guarded update may change a page's ID, title,

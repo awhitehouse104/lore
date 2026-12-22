@@ -21,8 +21,8 @@ lore mcp stdio --repo /srv/lore/home --profile local-query
 ```
 
 `local-full` exposes every MCP permission and all sensitivities.
-`local-query` exposes only search, read, and resources, but still permits all
-local sensitivities. The profile is not a client tool argument. Stdio protocol
+`local-query` exposes only search, read, catalog, recall, due, and resources,
+but still permits all local sensitivities. The profile is not a client tool argument. Stdio protocol
 messages are the only stdout output; diagnostics use stderr.
 
 At the beginning of a writable local session, a `local-full` client should
@@ -114,6 +114,36 @@ repository:
 Claude Code asks for one-time approval of a checked-in project server. Verify
 the canonical `repository_root` during preflight before continuing.
 
+### Single-writer tools
+
+Local stdio servers also expose the read-only single-writer operations, so an
+agent working in another directory can use them without shell access:
+
+| Tool | Permission | CLI equivalent |
+|---|---|---|
+| `lore_catalog` | `query` | `lore catalog` |
+| `lore_recall` | `query` | `lore recall` |
+| `lore_due` | `query` | `lore due` |
+| `lore_health` | `inspect` | `lore health` |
+| `lore_save` | `curate`, plus launcher opt-in | `lore save` |
+
+These operations apply no sensitivity filtering. They are therefore registered
+only for local stdio principals that can read every sensitivity, and are
+structurally absent from HTTP whatever permissions a principal has. Each
+returns the CLI's JSON result under `result`.
+
+`lore_save` commits direct working-tree edits and has no revision guards. It is
+absent unless the trusted launcher opts in:
+
+```bash
+lore mcp stdio --repo /srv/lore/home --profile local-full --allow-single-writer-save
+```
+
+Enable it only for a repository that no other agent or machine writes to;
+elsewhere use `lore_preview` and `lore_commit`. When lint finds an error the
+tool returns `status: "lint_failed"` with the findings, and nothing is
+committed. `prune-expired` has no MCP tool.
+
 ## Remote Streamable HTTP
 
 Start the server only from a strict external configuration:
@@ -201,6 +231,9 @@ Tool discovery is filtered by permission, and every invocation checks again:
 | `curate` | `lore_preview`, `lore_commit`, transaction list/show/discard |
 | `inspect` | `lore_lint`, `lore_index_status` |
 | `history` | `lore_recent` |
+
+Local stdio adds the [single-writer tools](#single-writer-tools); they are
+never offered to HTTP principals.
 
 Permissions are additive. `curate` does not imply `query`, and `inspect` does
 not imply history. Give a principal only the permissions its client needs.
@@ -336,7 +369,8 @@ retry after a response is lost, so key generation correctly remains a client
 responsibility.
 
 Mutation warning code `index_refresh_failed` is reserved for an actual failed
-post-write refresh. A separate `index_health_warning` means lint observed an
+post-write refresh, including a failed automatic rebuild of an unusable index;
+run `lore index build --force` if `lore index update` does not repair it. A separate `index_health_warning` means lint observed an
 index policy or health condition; inspect `lore_index_status` for its current
 typed findings. The intentionally stale interval after transaction files are
 applied but before their Git commit is not reported as a refresh failure.

@@ -212,6 +212,9 @@ func printCatalogEntry(w io.Writer, page core.CatalogEntry) {
 	if page.ReviewAfter != "" {
 		detail = append(detail, "review "+page.ReviewAfter)
 	}
+	if page.ExpiresAfter != "" {
+		detail = append(detail, "expires "+page.ExpiresAfter)
+	}
 	detail = append(detail, fmt.Sprintf("%d in, %d out, %d src", page.InboundLinks, len(page.Links), page.CitedSources))
 	fmt.Fprintf(w, "- %s (%s) [%s]\n", page.Title, page.Path, strings.Join(detail, "; "))
 	if page.Summary != "" {
@@ -298,16 +301,19 @@ oldest first. Cite a source from a page (lore save records it) or run
 
 func runIntegrate(ctx context.Context, args []string, global globalOptions, s streams) int {
 	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
+	var before, kind string
 	var into []string
 	flags := flagSet{
 		command: "integrate",
 		usage: `Usage: lore [--repo PATH] integrate SOURCE... [--into PAGE ...] [--json]
+       lore [--repo PATH] integrate --before YYYY-MM-DD [--kind TOKEN] [--into PAGE ...] [--json]
 
 Mark sources as processed so they leave "lore pending". --into names a page
 that absorbed them and is repeatable; omit it for a source that was read and
-yielded nothing worth keeping. Only source frontmatter changes, in the working
-tree; run "lore save" to commit.`,
-		values:  map[string]*string{"--repo": &repoPath},
+yielded nothing worth keeping. --before instead marks every pending source
+captured before that UTC date, optionally only those of one --kind. Only source
+frontmatter changes, in the working tree; run "lore save" to commit.`,
+		values:  map[string]*string{"--repo": &repoPath, "--before": &before, "--kind": &kind},
 		bools:   map[string]*bool{"--json": &jsonOutput},
 		lists:   map[string]*[]string{"--into": &into},
 		maxArgs: -1,
@@ -318,16 +324,33 @@ tree; run "lore save" to commit.`,
 	} else if apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
+	if before != "" && len(references) > 0 {
+		return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "conflicting_input", "--before and SOURCE arguments are mutually exclusive"))
+	}
+	if kind != "" && before == "" {
+		return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "conflicting_input", "--kind requires --before"))
+	}
 	repo, apiErr := openRepository(repoPath)
 	if apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
-	result, err := core.NewService(repo).Integrate(ctx, references, into)
+	service := core.NewService(repo)
+	var result core.IntegrateResult
+	var err error
+	if before != "" {
+		result, err = service.IntegrateBefore(ctx, core.IntegrateBeforeOptions{Before: before, Kind: kind, Into: into})
+	} else {
+		result, err = service.Integrate(ctx, references, into)
+	}
 	if err != nil {
 		return emitOperationError(s, jsonOutput, err)
 	}
 	if jsonOutput {
 		return emitJSON(s, "integrate", result)
+	}
+	if len(result.Sources) == 0 {
+		fmt.Fprintln(s.out, "No matching pending sources")
+		return core.ExitOK
 	}
 	fmt.Fprintf(s.out, "Marked %d source(s) integrated; run \"lore save\" to commit\n", len(result.Sources))
 	return core.ExitOK
@@ -336,6 +359,7 @@ tree; run "lore save" to commit.`,
 func runRecall(ctx context.Context, args []string, global globalOptions, s streams) int {
 	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
 	var text, file, pagesText, sourcesText, neighborsText, minScoreText string
+	var all bool
 	flags := flagSet{
 		command: "recall",
 		usage: `Usage: lore [--repo PATH] recall [--text STRING | --file PATH] [options]
@@ -345,35 +369,39 @@ the passage itself (a finding, lead, or note), read from standard input unless
 --text or --file is given; no query needs to be composed. Results are pages
 that the cue names by title or alias, pages and sources sharing its distinctive
 terms, and pages linked to the matches. Weak evidence returns nothing.
+Archived and superseded pages are left out unless --all is given.
 
 Options:
   --pages N       maximum page matches (default 6)
-  --sources N     maximum source matches (default 4)
-  --neighbors N   maximum linked pages added around matches (default 4)
+  --sources N     maximum source matches (default 4; 0 omits them)
+  --neighbors N   maximum linked pages added around matches (default 4; 0 omits them)
   --min-score X   evidence threshold for term-only matches (default 3.0)
+  --all           include archived and superseded pages
   --json`,
 		values: map[string]*string{
 			"--repo": &repoPath, "--text": &text, "--file": &file, "--pages": &pagesText,
 			"--sources": &sourcesText, "--neighbors": &neighborsText, "--min-score": &minScoreText,
 		},
-		bools: map[string]*bool{"--json": &jsonOutput},
+		bools: map[string]*bool{"--json": &jsonOutput, "--all": &all},
 	}
 	if _, helped, apiErr := flags.parse(args, s.out); helped {
 		return core.ExitOK
 	} else if apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
-	options := core.RecallOptions{}
+	options := core.RecallOptions{All: all}
 	var apiErr *core.APIError
 	if options.PageLimit, apiErr = parseIntFlag("--pages", pagesText, 0, 1, recall.MaximumLimit); apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
-	if options.SourceLimit, apiErr = parseIntFlag("--sources", sourcesText, 0, 1, recall.MaximumLimit); apiErr != nil {
+	if options.SourceLimit, apiErr = parseIntFlag("--sources", sourcesText, 0, 0, recall.MaximumLimit); apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
-	if options.Neighbors, apiErr = parseIntFlag("--neighbors", neighborsText, 0, 1, recall.MaximumLimit); apiErr != nil {
+	options.NoSources = sourcesText != "" && options.SourceLimit == 0
+	if options.Neighbors, apiErr = parseIntFlag("--neighbors", neighborsText, 0, 0, recall.MaximumLimit); apiErr != nil {
 		return emitError(s, jsonOutput, apiErr)
 	}
+	options.NoNeighbors = neighborsText != "" && options.Neighbors == 0
 	if minScoreText != "" {
 		parsed, err := strconv.ParseFloat(minScoreText, 64)
 		if err != nil || parsed <= 0 {
@@ -476,10 +504,12 @@ func runHealth(ctx context.Context, args []string, global globalOptions, s strea
 		usage: `Usage: lore [--repo PATH] health [options]
 
 Report structural signs of decay among current pages: orphan_page,
-review_due, missing_summary, uncited_page, oversized_page, and stale_page.
-Findings never change the exit code; lint remains the integrity gate.
+review_due, expired_page, missing_summary, uncited_page, oversized_page, and
+stale_page. repo_oversized and too_many_pages report a repository over the
+budgets set in lore.yaml. Findings never change the exit code; lint remains
+the integrity gate.
 
-Options:
+Options override the health section of lore.yaml:
   --max-bytes N    oversized threshold (default 24576)
   --stale-days N   untouched-without-review threshold (default 60)
   --root-kind K    page kind exempt from orphan and citation checks;
@@ -513,8 +543,9 @@ Options:
 	if jsonOutput {
 		return emitJSON(s, "health", result)
 	}
-	fmt.Fprintf(s.out, "%d page(s), %d source(s), %d pending, %d finding(s)\n",
-		result.PageCount, result.SourceCount, result.PendingSources, len(result.Findings))
+	fmt.Fprintf(s.out, "%d page(s) (%s; %d active, %d inactive, %d archived), %d source(s), %d pending, %d finding(s)\n",
+		result.PageCount, formatSize(result.TotalPageBytes), result.ActivePageCount, result.InactivePageCount,
+		result.ArchivedPageCount, result.SourceCount, result.PendingSources, len(result.Findings))
 	currentCode := ""
 	for _, finding := range result.Findings {
 		if finding.Code != currentCode {
@@ -522,6 +553,80 @@ Options:
 			fmt.Fprintf(s.out, "\n## %s\n", currentCode)
 		}
 		fmt.Fprintf(s.out, "- %s (%s): %s\n", finding.Title, finding.Path, finding.Message)
+	}
+	return core.ExitOK
+}
+
+func formatSize(bytes int) string {
+	switch {
+	case bytes < 1<<10:
+		return fmt.Sprintf("%d B", bytes)
+	case bytes < 1<<20:
+		return fmt.Sprintf("%.1f KB", float64(bytes)/(1<<10))
+	default:
+		return fmt.Sprintf("%.2f MB", float64(bytes)/(1<<20))
+	}
+}
+
+func runPruneExpired(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, asOf, apply := global.repo, global.json || hasFlag(args, "--json"), "", false
+	flags := flagSet{
+		command: "prune-expired",
+		usage: `Usage: lore [--repo PATH] prune-expired [--as-of YYYY-MM-DD] [--apply] [--json]
+
+List current pages whose expires_after frontmatter date is on or before the
+given date (default: today, local time). Nothing changes unless --apply is
+given, which deletes the safe ones from the working tree; run "lore save" to
+commit. A page is blocked, and kept, while a page that is staying links to it
+or while its content is not committed to Git.`,
+		values: map[string]*string{"--repo": &repoPath, "--as-of": &asOf},
+		bools:  map[string]*bool{"--json": &jsonOutput, "--apply": &apply},
+	}
+	if _, helped, apiErr := flags.parse(args, s.out); helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).PruneExpired(ctx, core.PruneExpiredOptions{AsOf: asOf, Apply: apply})
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "prune-expired", result)
+	}
+	printPages := func(verb string, pages []core.ExpiredPage) {
+		for _, page := range pages {
+			fmt.Fprintf(s.out, "%s: %s (%s) [expires %s]\n", verb, page.Title, page.Path, page.ExpiresAfter)
+		}
+	}
+	printPages("removed", result.Removed)
+	printPages("would remove", result.WouldRemove)
+	for _, page := range result.Blocked {
+		why := []string{}
+		for _, reason := range page.Reasons {
+			switch reason {
+			case core.PruneBlockedByBacklink:
+				why = append(why, "linked from "+strings.Join(page.LinkedFrom, ", "))
+			case core.PruneBlockedByUncommitted:
+				why = append(why, "has uncommitted changes")
+			}
+		}
+		fmt.Fprintf(s.out, "blocked: %s (%s) [expires %s]: %s\n", page.Title, page.Path, page.ExpiresAfter, strings.Join(why, "; "))
+	}
+	for _, warning := range result.Warnings {
+		fmt.Fprintf(s.err, "warning: %s: %s\n", warning.Path, warning.Message)
+	}
+	switch {
+	case result.Applied && len(result.Removed) > 0:
+		fmt.Fprintf(s.out, "Removed %d expired page(s); run \"lore save\" to commit\n", len(result.Removed))
+	case result.Applied:
+		fmt.Fprintln(s.out, "Removed 0 expired page(s)")
+	default:
+		fmt.Fprintf(s.out, "%d expired page(s) can be removed as of %s, %d blocked; pass --apply to remove\n", len(result.WouldRemove), result.AsOf, len(result.Blocked))
 	}
 	return core.ExitOK
 }

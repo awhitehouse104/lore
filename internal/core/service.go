@@ -49,6 +49,7 @@ type TransactionHooks interface {
 type IndexMaintenance interface {
 	Status(context.Context, bool) (index.Status, error)
 	Update(context.Context) (index.UpdateResult, error)
+	Build(context.Context, index.BuildOptions) (index.BuildResult, error)
 }
 
 type Service struct {
@@ -100,6 +101,9 @@ type CaptureOptions struct {
 	AllowEmpty  bool
 	NoCommit    bool
 	Push        *bool
+	// MarkIntegrated records the source as already processed, so it never
+	// enters the pending backlog.
+	MarkIntegrated bool
 }
 
 type CaptureResult struct {
@@ -197,6 +201,14 @@ func (s *Service) Capture(ctx context.Context, options CaptureOptions) (result C
 	relative := filepath.ToSlash(filepath.Join(
 		"sources", now.Format("2006"), now.Format("01"), sourceID+"-"+options.Kind+".md",
 	))
+	if options.MarkIntegrated {
+		data, err = docs.MarkSourceIntegrated(relative, data, now, nil)
+		if err != nil {
+			apiErr := NewError(ExitRuntime, "source_serialization_failed", "could not serialize source metadata")
+			apiErr.Cause = err
+			return result, apiErr
+		}
+	}
 	if err := s.Repo.AtomicCreate(relative, data); err != nil {
 		var exists *repository.PathExistsError
 		if errors.As(err, &exists) {

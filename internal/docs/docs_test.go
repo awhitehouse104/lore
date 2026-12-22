@@ -313,3 +313,23 @@ func TestPageSummaryAndReviewAfterAreOptionalAndValidated(t *testing.T) {
 		t.Fatalf("an invalid review_after must fail validation: %v", err)
 	}
 }
+
+func TestValidatePageExpiresAfter(t *testing.T) {
+	for value, want := range map[string]string{
+		"":           "",
+		"2026-07-22": "",
+		"2027-01-01": "",
+		"soon":       "expires_after must be an ISO YYYY-MM-DD date",
+		"2026-02-30": "expires_after must be an ISO YYYY-MM-DD date",
+		"2026-07-21": "expires_after must not precede created",
+	} {
+		page := &Page{
+			ID: "page_a", Title: "A", Kind: "note", Created: "2026-07-22", Updated: "2026-07-22",
+			Status: "active", Sensitivity: "normal", ExpiresAfter: TimestampString(value),
+		}
+		errs := ValidatePage(page)
+		if (want == "" && len(errs) != 0) || (want != "" && (len(errs) != 1 || errs[0].Error() != want)) {
+			t.Errorf("expires_after %q: errors = %v, want %q", value, errs, want)
+		}
+	}
+}

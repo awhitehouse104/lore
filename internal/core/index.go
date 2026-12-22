@@ -13,7 +13,10 @@ type IndexBuildOptions struct {
 	Force bool
 }
 
-const indexRefreshWarning = "existing index refresh failed; run lore index update"
+const (
+	indexRefreshWarning = "existing index refresh failed; run lore index update"
+	indexRebuildWarning = "existing index is unusable and automatic rebuild failed; run lore index build --force"
+)
 
 func (s *Service) bestEffortIndexRefresh(ctx context.Context) []string {
 	if s == nil || s.Repo == nil || !s.Repo.Config.Index.AutoRefreshExisting || s.IndexMaintenance == nil {
@@ -26,13 +29,40 @@ func (s *Service) bestEffortIndexRefresh(ctx context.Context) []string {
 	switch status.IndexState {
 	case loreindex.StateMissing:
 		return nil
-	case loreindex.StateCorrupt, loreindex.StateIncompatible, loreindex.StateBuilding:
+	case loreindex.StateCorrupt, loreindex.StateIncompatible:
+		return s.rebuildUnusableIndex(ctx)
+	case loreindex.StateBuilding:
 		return []string{indexRefreshWarning}
 	}
 	if _, err := s.IndexMaintenance.Update(ctx); err != nil {
+		if indexNeedsRebuild(err) {
+			return s.rebuildUnusableIndex(ctx)
+		}
 		return []string{indexRefreshWarning}
 	}
 	return nil
+}
+
+// rebuildUnusableIndex makes one attempt to replace an index that an
+// incremental update cannot repair. The index is derived and disposable.
+func (s *Service) rebuildUnusableIndex(ctx context.Context) []string {
+	if _, err := s.IndexMaintenance.Build(ctx, loreindex.BuildOptions{Force: true}); err != nil {
+		return []string{indexRebuildWarning}
+	}
+	return nil
+}
+
+func indexNeedsRebuild(err error) bool {
+	var indexErr *loreindex.Error
+	if !errors.As(err, &indexErr) {
+		return false
+	}
+	switch indexErr.Code {
+	case "index_verification_failed", "index_corrupt", "index_incompatible", "index_read_failed", "index_update_failed":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) IndexUpdate(ctx context.Context) (result loreindex.UpdateResult, returnErr error) {

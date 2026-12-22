@@ -89,6 +89,8 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runIntegrate(ctx, remaining[1:], global, s)
 	case "health":
 		return runHealth(ctx, remaining[1:], global, s)
+	case "prune-expired":
+		return runPruneExpired(ctx, remaining[1:], global, s)
 	case "version":
 		return runVersion(remaining[1:], global, s)
 	case "help", "--help", "-h":
@@ -542,6 +544,7 @@ type captureFlags struct {
 	allowEmpty  bool
 	noCommit    bool
 	push        *bool
+	integrated  bool
 }
 
 func runCapture(ctx context.Context, args []string, global globalOptions, s streams) int {
@@ -572,15 +575,16 @@ func runCapture(ctx context.Context, args []string, global globalOptions, s stre
 	}
 	service := core.NewService(repo)
 	result, err := service.Capture(ctx, core.CaptureOptions{
-		Kind:        flags.kind,
-		Origin:      flags.origin,
-		OriginRef:   flags.originRef,
-		Sensitivity: flags.sensitivity,
-		Tags:        flags.tags,
-		Body:        body,
-		AllowEmpty:  flags.allowEmpty,
-		NoCommit:    flags.noCommit,
-		Push:        flags.push,
+		Kind:           flags.kind,
+		Origin:         flags.origin,
+		OriginRef:      flags.originRef,
+		Sensitivity:    flags.sensitivity,
+		Tags:           flags.tags,
+		Body:           body,
+		AllowEmpty:     flags.allowEmpty,
+		NoCommit:       flags.noCommit,
+		Push:           flags.push,
+		MarkIntegrated: flags.integrated,
 	})
 	if err != nil {
 		return emitOperationError(s, flags.json, err)
@@ -626,6 +630,8 @@ Required metadata:
 Optional metadata and behavior:
   --origin-ref STRING
   --tag STRING        repeatable
+  --integrated        mark the source as already processed, so it never appears
+                      in "lore pending"; use it for reference material
   --allow-empty
   --no-commit
   --push | --no-push
@@ -635,6 +641,8 @@ Optional metadata and behavior:
 			flags.json = true
 		case arg == "--allow-empty":
 			flags.allowEmpty = true
+		case arg == "--integrated":
+			flags.integrated = true
 		case arg == "--no-commit":
 			flags.noCommit = true
 		case arg == "--push":
@@ -1071,7 +1079,9 @@ Commands:
   due       list pages whose review_after date has arrived
   pending   list captured sources not yet integrated into a page
   integrate mark sources as processed
-  health    report orphaned, stale, oversized, or unsummarized pages
+  health    report orphaned, stale, expired, oversized, or unsummarized pages
+  prune-expired
+            remove pages whose expires_after date has arrived
   version   print build version
 
 Run "lore <command> --help" for command-specific help.`)
