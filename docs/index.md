@@ -182,6 +182,10 @@ quality in a user's real repository. Add sanitized cases derived from actual
 agent failures as Lore is exercised. See `eval/retrieval/README.md` for the
 case schema and baseline workflow.
 
+`lore recall` has its own suite, `make eval-recall`, which measures each ranking
+mechanism separately and includes cues that must return nothing. See
+`eval/recall/README.md`.
+
 ## Reproducible build benchmark
 
 The benchmark generates 10,000 medium Markdown documents outside the timed

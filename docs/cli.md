@@ -541,7 +541,7 @@ The default limit is 20 and maximum is 200. A Git repository is required. Defaul
 
 These commands serve a repository with one writer who edits pages directly and
 wants accumulated knowledge surfaced without composing queries. They are local
-operations that apply no sensitivity filtering. `catalog`, `recall`, `due`,
+operations that apply no sensitivity filtering. `catalog`, `recall`, `impact`, `due`,
 `health`, and (when the launcher opts in) `save` also have local stdio MCP
 tools; none is ever available over HTTP.
 
@@ -594,9 +594,19 @@ given, to a maximum of 1 MiB. Evidence is deterministic and lexical:
 
 - a page whose title or alias appears in the cue as a whole phrase is always
   returned, and the matched names are listed in `mentions`;
-- other pages and sources are ranked by BM25 over the cue's distinctive terms
-  (stopwords and terms absent from the repository are ignored) and must match
-  at least three of them and reach `--min-score` (default 3.0);
+- other pages are ranked by BM25 over the cue's distinctive terms (stopwords are
+  ignored). A page must reach `--min-score` (default 3.0) and match two
+  distinct terms, or three when the cue has six or more;
+- a source must match three distinct terms and reach the threshold within one
+  passage of about 80 words, so a long capture does not match because the cue's
+  words are scattered through it. `line` and `snippet` come from that passage;
+- a cue with fewer distinctive terms than these counts must match all of them;
+- inflections match at a discount (`consolidating` finds `consolidation`) and
+  count as one term. A word of six or more letters found nowhere in the
+  repository also matches words one edit away. Tokens containing a digit never
+  match approximately, so versions, years, and amounts are never confused;
+- two-letter uppercase acronyms (`GP`, `AI`) match only uppercase uses or a
+  two-letter title or alias, and are never sufficient evidence alone;
 - pages linked to or from the matched pages are added as `neighbors`, up to
   `--neighbors`.
 
@@ -604,9 +614,53 @@ given, to a maximum of 1 MiB. Evidence is deterministic and lexical:
 
 Each match reports its strongest shared terms and best line. When nothing
 clears the threshold the result has `"abstained": true` and no matches; recall
-prefers silence to weak matches. Only current (`active` and `inactive`) pages
+prefers silence to weak matches. Pages and sources are ranked in separate lanes
+with their own term statistics, so their scores are not comparable.
+`pages_abstained` and `sources_abstained` report each lane; the latter is
+`false` when sources matched but `--sources 0` omitted them. `cue_terms` lists
+the terms found in pages, or in sources when no page has any.
+
+Matches carry what is needed to judge their age and lineage, and omit fields
+that do not apply:
+
+- pages: `updated`, `review_after`, `review_due`, `expires_after`, `expired`,
+  `evidence_through` (the latest capture date among cited sources),
+  `superseded_by`, `open_conflicts`, and `conflicts`;
+- sources: `captured_at`, `origin`, `integrated_at`, and `integrated_into`.
+
+ Only current (`active` and `inactive`) pages
 are considered, both as matches and as neighbors; `--all` adds archived and
 superseded pages, for example to check whether an idea was already ruled out.
+
+### `impact`
+
+```bash
+lore --repo PATH impact SOURCE|PAGE [--depth N] [--all] [--json]
+```
+
+Lists what to review when a source or page is corrected, retracted, or
+replaced. The target is an ID or repository path. It never changes or
+invalidates anything.
+
+For a source it reports the pages in its `integrated_into` record, the pages
+that link to it, and `ledger_mismatches` between the two:
+
+| Code | Meaning |
+| --- | --- |
+| `cited_not_integrated` | A page cites the source but is not in its record; `save` adds it. |
+| `integrated_not_cited` | A recorded page no longer cites the source. |
+| `integrated_page_missing` | A recorded page ID no longer exists. |
+| `integrated_page_not_current` | A recorded page is archived or superseded. |
+
+The record is an additive history, so a mismatch is a prompt to look, not an
+error. For a page the command reports the pages linking to and from it and its
+cited sources with their capture dates.
+
+Both add `downstream_pages`: other pages that link to an affected page within
+`--depth` links (default 2, maximum 10), each with its `depth` and the page it
+was reached `via`. They are candidates; a link does not prove dependence.
+Archived and superseded pages are omitted, and not followed, unless `--all` is
+given; mismatches always cover them.
 
 ### `due`
 
@@ -656,6 +710,8 @@ the exit code; `lint` remains the integrity gate.
 | `uncited_page` | It links to no captured source. |
 | `oversized_page` | It exceeds `--max-bytes` (default 24,576). Compress or prune it rather than splitting off history pages. |
 | `stale_page` | Not updated in `--stale-days` (default 60) and has no `review_after`. |
+| `too_many_conflicts` | It has more than three open [conflict blocks](data-model.md#conflict-blocks). |
+| `conflict_review_due` | A conflict block's `Review after` date has arrived. |
 | `repo_oversized` | Current pages together exceed `health.max_total_bytes`. |
 | `too_many_pages` | Active pages exceed `health.max_active_pages`. |
 
@@ -685,6 +741,8 @@ An expired page is kept and reported under `blocked` when:
 - `linked_from_surviving_page`: a page that is not being removed links to it,
   so deleting it would break a link. Expired pages that link only to each other
   are removed together, but a blocked page also blocks the pages it links to.
+- `superseded_by_target`: a page that is not being removed names it in
+  `superseded_by`; those pages are listed in `successor_of`.
 - `uncommitted_changes`: its exact content is not in the `HEAD` commit, so Git
   could not restore it. Commit it with `save` first.
 
@@ -705,7 +763,7 @@ lore mcp serve [--config PATH]
 ```
 
 `stdio` serves exactly one repository over stdin/stdout. Its default profile is
-`local-full`; `local-query` exposes only search, read, catalog, recall, due,
+`local-full`; `local-query` exposes only search, read, catalog, recall, impact, due,
 and resource operations. `--allow-single-writer-save` adds the `lore_save` tool
 and requires `local-full`; see [mcp.md](mcp.md#single-writer-tools). The profile is selected by the trusted process launcher and cannot
 be changed by an MCP request. Protocol frames are the only stdout output.

@@ -368,7 +368,8 @@ Surface what the repository already knows about a passage of text. The cue is
 the passage itself (a finding, lead, or note), read from standard input unless
 --text or --file is given; no query needs to be composed. Results are pages
 that the cue names by title or alias, pages and sources sharing its distinctive
-terms, and pages linked to the matches. Weak evidence returns nothing.
+terms, and pages linked to the matches. Weak evidence returns nothing. Pages
+and sources are ranked separately, so their scores are not comparable.
 Archived and superseded pages are left out unless --all is given.
 
 Options:
@@ -471,13 +472,21 @@ Options:
 			if match.Status != "" && match.Status != "active" {
 				status = " " + match.Status
 			}
-			fmt.Fprintf(s.out, "- %s (%s) [%s%s; score %.2f]\n", name, match.Path, match.Kind, status, match.Score)
+			detail := append([]string{match.Kind + status}, recallDates(match)...)
+			fmt.Fprintf(s.out, "- %s (%s) [%s; score %.2f]\n", name, match.Path, strings.Join(detail, "; "), match.Score)
 			if match.Summary != "" {
 				fmt.Fprintf(s.out, "  %s\n", match.Summary)
 			}
 			fmt.Fprintf(s.out, "  why: %s\n", strings.Join(why, "; "))
 			if match.Snippet != "" {
 				fmt.Fprintf(s.out, "  L%d: %s\n", match.Line, match.Snippet)
+			}
+			for _, conflict := range match.Conflicts {
+				use := ""
+				if conflict.CurrentUse != "" {
+					use = " (current use: " + conflict.CurrentUse + ")"
+				}
+				fmt.Fprintf(s.out, "  conflict L%d: %s%s\n", conflict.Line, conflict.Claim, use)
 			}
 		}
 	}
@@ -495,6 +504,131 @@ Options:
 	return core.ExitOK
 }
 
+func runImpact(ctx context.Context, args []string, global globalOptions, s streams) int {
+	repoPath, jsonOutput, depthText, all := global.repo, global.json || hasFlag(args, "--json"), "", false
+	flags := flagSet{
+		command: "impact",
+		usage: `Usage: lore [--repo PATH] impact SOURCE|PAGE [--depth N] [--all] [--json]
+
+List what to review when a source or page is corrected, retracted, or replaced.
+SOURCE and PAGE are IDs or repository paths. For a source: the pages it was
+integrated into, the pages citing it, and disagreements between those two
+records. For a page: the pages linking to and from it and its cited sources.
+Both add possible downstream pages, which link to an affected page within
+--depth links (default 2) and may or may not depend on it. Nothing is changed.
+Archived and superseded pages are left out unless --all is given.`,
+		values:  map[string]*string{"--repo": &repoPath, "--depth": &depthText},
+		bools:   map[string]*bool{"--json": &jsonOutput, "--all": &all},
+		maxArgs: 1,
+	}
+	references, helped, apiErr := flags.parse(args, s.out)
+	if helped {
+		return core.ExitOK
+	} else if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	if len(references) != 1 {
+		return emitError(s, jsonOutput, core.NewError(core.ExitUsage, "reference_required", "lore impact requires one source or page"))
+	}
+	depth, apiErr := parseIntFlag("--depth", depthText, core.DefaultImpactDepth, 1, core.MaximumImpactDepth)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	repo, apiErr := openRepository(repoPath)
+	if apiErr != nil {
+		return emitError(s, jsonOutput, apiErr)
+	}
+	result, err := core.NewService(repo).Impact(ctx, references[0], core.ImpactOptions{MaxDepth: depth, All: all})
+	if err != nil {
+		return emitOperationError(s, jsonOutput, err)
+	}
+	if jsonOutput {
+		return emitJSON(s, "impact", result)
+	}
+	target := result.Target
+	if target.CapturedAt != "" {
+		fmt.Fprintf(s.out, "Impact of %s (%s) [%s; captured %s]\n", target.ID, target.Path, target.Kind, isoDay(target.CapturedAt))
+	} else {
+		fmt.Fprintf(s.out, "Impact of %s (%s) [%s; %s; updated %s]\n", target.Title, target.Path, target.Kind, target.Status, target.Updated)
+	}
+	heading := func(name string, count int) {
+		fmt.Fprintf(s.out, "\n## %s: %d\n", name, count)
+	}
+	pages := func(name string, pages []core.ImpactPage) {
+		heading(name, len(pages))
+		for _, page := range pages {
+			detail := []string{page.Kind}
+			if page.Status != "active" {
+				detail = append(detail, page.Status)
+			}
+			detail = append(detail, "updated "+page.Updated)
+			if page.Depth > 0 {
+				detail = append(detail, fmt.Sprintf("depth %d via %s", page.Depth, page.Via))
+			}
+			fmt.Fprintf(s.out, "- %s (%s) [%s]\n", page.Title, page.Path, strings.Join(detail, "; "))
+		}
+	}
+	downstream := fmt.Sprintf("Possible downstream (depth <= %d)", result.MaxDepth)
+	if target.CapturedAt != "" {
+		pages("Integrated into", result.IntegratedPages)
+		pages("Cited by", result.CitingPages)
+		pages(downstream, result.DownstreamPages)
+		heading("Ledger mismatches", len(result.LedgerMismatches))
+		for _, mismatch := range result.LedgerMismatches {
+			location := ""
+			if mismatch.Path != "" {
+				location = " (" + mismatch.Path + ")"
+			}
+			fmt.Fprintf(s.out, "- %s: %s%s\n", mismatch.Code, mismatch.PageID, location)
+		}
+		return core.ExitOK
+	}
+	pages("Linked from", result.DirectInbound)
+	pages("Links to", result.DirectOutbound)
+	pages(downstream, result.DownstreamPages)
+	heading("Cited sources", len(result.CitedSources))
+	for _, source := range result.CitedSources {
+		fmt.Fprintf(s.out, "- %s [%s; captured %s; origin %s]\n", source.Path, source.Kind, isoDay(source.CapturedAt), source.Origin)
+	}
+	return core.ExitOK
+}
+
+func isoDay(timestamp string) string {
+	return strings.SplitN(timestamp, "T", 2)[0]
+}
+
+// recallDates describes how current a match is and where it came from.
+func recallDates(match core.RecallMatch) []string {
+	detail := []string{}
+	add := func(label, value string) {
+		if value != "" {
+			detail = append(detail, label+" "+value)
+		}
+	}
+	add("updated", match.Updated)
+	add("evidence", match.EvidenceThrough)
+	if match.ReviewDue {
+		detail = append(detail, "review due")
+	}
+	if match.Expired {
+		detail = append(detail, "expired")
+	}
+	add("superseded by", match.SupersededBy)
+	if match.CapturedAt != "" {
+		add("captured", isoDay(match.CapturedAt))
+		add("origin", match.Origin)
+		switch {
+		case len(match.IntegratedInto) > 0:
+			detail = append(detail, fmt.Sprintf("integrated into %d page(s)", len(match.IntegratedInto)))
+		case match.IntegratedAt != "":
+			detail = append(detail, "integrated")
+		default:
+			detail = append(detail, "not integrated")
+		}
+	}
+	return detail
+}
+
 func runHealth(ctx context.Context, args []string, global globalOptions, s streams) int {
 	repoPath, jsonOutput := global.repo, global.json || hasFlag(args, "--json")
 	var maxBytesText, staleDaysText string
@@ -504,8 +638,8 @@ func runHealth(ctx context.Context, args []string, global globalOptions, s strea
 		usage: `Usage: lore [--repo PATH] health [options]
 
 Report structural signs of decay among current pages: orphan_page,
-review_due, expired_page, missing_summary, uncited_page, oversized_page, and
-stale_page. repo_oversized and too_many_pages report a repository over the
+review_due, expired_page, missing_summary, uncited_page, oversized_page,
+stale_page, too_many_conflicts, and conflict_review_due. repo_oversized and too_many_pages report a repository over the
 budgets set in lore.yaml. Findings never change the exit code; lint remains
 the integrity gate.
 
@@ -578,7 +712,7 @@ List current pages whose expires_after frontmatter date is on or before the
 given date (default: today, local time). Nothing changes unless --apply is
 given, which deletes the safe ones from the working tree; run "lore save" to
 commit. A page is blocked, and kept, while a page that is staying links to it
-or while its content is not committed to Git.`,
+or names it in superseded_by, or while its content is not committed to Git.`,
 		values: map[string]*string{"--repo": &repoPath, "--as-of": &asOf},
 		bools:  map[string]*bool{"--json": &jsonOutput, "--apply": &apply},
 	}
@@ -611,6 +745,8 @@ or while its content is not committed to Git.`,
 			switch reason {
 			case core.PruneBlockedByBacklink:
 				why = append(why, "linked from "+strings.Join(page.LinkedFrom, ", "))
+			case core.PruneBlockedBySupersession:
+				why = append(why, "replaces "+strings.Join(page.SuccessorOf, ", "))
 			case core.PruneBlockedByUncommitted:
 				why = append(why, "has uncommitted changes")
 			}

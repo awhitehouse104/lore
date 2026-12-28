@@ -160,7 +160,7 @@ Both can access `normal`, `sensitive`, and `local-only` because they run
 locally. A client cannot supply or override its principal, permissions, or
 sensitivities in tool arguments.
 
-The single-writer tools (`lore_catalog`, `lore_recall`, `lore_due`,
+The single-writer tools (`lore_catalog`, `lore_recall`, `lore_impact`, `lore_due`,
 `lore_health`, and `lore_save`) apply no sensitivity filtering. They exist only
 on local stdio for principals that can read every sensitivity and are never
 registered for HTTP. `lore_save` additionally requires the launcher flag

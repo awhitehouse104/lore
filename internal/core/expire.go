@@ -15,6 +15,9 @@ const (
 	// PruneBlockedByBacklink marks an expired page that a page outside the
 	// removal set still links to.
 	PruneBlockedByBacklink = "linked_from_surviving_page"
+	// PruneBlockedBySupersession marks an expired page that a page outside the
+	// removal set names in superseded_by.
+	PruneBlockedBySupersession = "superseded_by_target"
 	// PruneBlockedByUncommitted marks an expired page whose exact content is
 	// not in the HEAD commit, so removing it could lose work.
 	PruneBlockedByUncommitted = "uncommitted_changes"
@@ -39,6 +42,8 @@ type BlockedExpiredPage struct {
 	Reasons []string `json:"reasons"`
 	// LinkedFrom lists the surviving pages that link here.
 	LinkedFrom []string `json:"linked_from"`
+	// SuccessorOf lists the surviving pages that name this one in superseded_by.
+	SuccessorOf []string `json:"successor_of,omitempty"`
 }
 
 type PruneExpiredResult struct {
@@ -56,8 +61,8 @@ func pageExpired(page *docs.Page, asOf string) bool {
 }
 
 // PruneExpired removes current pages whose expires_after date has arrived. A
-// page stays when a surviving page links to it, so the repository keeps
-// passing lint, or when HEAD does not hold its exact content, so every removal
+// page stays when a surviving page links to it or names it as its successor, so
+// the repository keeps passing lint, or when HEAD does not hold its exact content, so every removal
 // is recoverable from Git. It never commits; Save does. Without Apply it only
 // reports what it would do.
 func (s *Service) PruneExpired(ctx context.Context, options PruneExpiredOptions) (result PruneExpiredResult, returnErr error) {
@@ -110,7 +115,7 @@ func (s *Service) PruneExpired(ctx context.Context, options PruneExpiredOptions)
 	if err != nil {
 		return result, err
 	}
-	// A blocked page survives, so it can in turn block the pages it links to.
+	// A blocked page survives, so it can in turn block the pages it refers to.
 	removable := map[string]bool{}
 	for _, path := range candidates {
 		removable[path] = committed[path]
@@ -121,8 +126,9 @@ func (s *Service) PruneExpired(ctx context.Context, options PruneExpiredOptions)
 			if !removable[path] {
 				continue
 			}
-			for _, linking := range graph.pages[path].inbound {
-				if !removable[linking] {
+			node := graph.pages[path]
+			for _, referring := range append(append([]string{}, node.inbound...), node.successorOf...) {
+				if !removable[referring] {
 					removable[path] = false
 					changed = true
 					break
@@ -145,6 +151,14 @@ func (s *Service) PruneExpired(ctx context.Context, options PruneExpiredOptions)
 		}
 		if len(blocked.LinkedFrom) > 0 {
 			blocked.Reasons = append(blocked.Reasons, PruneBlockedByBacklink)
+		}
+		for _, replaced := range graph.pages[path].successorOf {
+			if !removable[replaced] {
+				blocked.SuccessorOf = append(blocked.SuccessorOf, replaced)
+			}
+		}
+		if len(blocked.SuccessorOf) > 0 {
+			blocked.Reasons = append(blocked.Reasons, PruneBlockedBySupersession)
 		}
 		if !committed[path] {
 			blocked.Reasons = append(blocked.Reasons, PruneBlockedByUncommitted)

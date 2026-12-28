@@ -93,7 +93,8 @@ const serverInstructions = "Use the configured Lore Markdown repository as evide
 	"and may be reused only for an exact retry."
 
 const knowledgeInstructions = " Use lore_catalog for the complete page table of contents, lore_recall to surface what " +
-	"the repository already holds about a passage of text, and lore_due for pages whose review date has arrived."
+	"the repository already holds about a passage of text, lore_impact for the pages to review when a source or page " +
+	"is corrected, and lore_due for pages whose review date has arrived."
 
 const singleWriterInstructions = " The operator launched this server with single-writer save enabled. As an exception to " +
 	"the rules above on direct mutation and preview, pages under pages/ in this repository may be edited directly " +

@@ -21,7 +21,7 @@ lore mcp stdio --repo /srv/lore/home --profile local-query
 ```
 
 `local-full` exposes every MCP permission and all sensitivities.
-`local-query` exposes only search, read, catalog, recall, due, and resources,
+`local-query` exposes only search, read, catalog, recall, impact, due, and resources,
 but still permits all local sensitivities. The profile is not a client tool argument. Stdio protocol
 messages are the only stdout output; diagnostics use stderr.
 
@@ -123,6 +123,7 @@ agent working in another directory can use them without shell access:
 |---|---|---|
 | `lore_catalog` | `query` | `lore catalog` |
 | `lore_recall` | `query` | `lore recall` |
+| `lore_impact` | `query` | `lore impact` |
 | `lore_due` | `query` | `lore due` |
 | `lore_health` | `inspect` | `lore health` |
 | `lore_save` | `curate`, plus launcher opt-in | `lore save` |

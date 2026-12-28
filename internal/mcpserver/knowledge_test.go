@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var knowledgeToolNames = []string{"lore_catalog", "lore_recall", "lore_due", "lore_health", "lore_save"}
+var knowledgeToolNames = []string{"lore_catalog", "lore_recall", "lore_impact", "lore_due", "lore_health", "lore_save"}
 
 func connectServer(t *testing.T, server *Server) *mcp.ClientSession {
 	t.Helper()
@@ -48,7 +48,7 @@ func offeredKnowledgeTools(t *testing.T, session *mcp.ClientSession) []string {
 
 func TestKnowledgeToolsOnLocalStdio(t *testing.T) {
 	session := connectServer(t, New(newTestService(t), fullPrincipal(t), nil))
-	if got := strings.Join(offeredKnowledgeTools(t, session), ","); got != "lore_catalog,lore_due,lore_health,lore_recall" {
+	if got := strings.Join(offeredKnowledgeTools(t, session), ","); got != "lore_catalog,lore_due,lore_health,lore_impact,lore_recall" {
 		t.Fatalf("local-full tools = %s", got)
 	}
 
@@ -62,11 +62,19 @@ func TestKnowledgeToolsOnLocalStdio(t *testing.T) {
 		t.Fatalf("recall = %+v", recalled)
 	}
 	cue := "normal evidence for transaction authorization"
-	if found := decodeOutput[RecallOutput](t, callTool(t, session, "lore_recall", map[string]any{"cue": cue, "min_score": 0.1})); len(found.Result.Sources) != 1 {
+	if found := decodeOutput[RecallOutput](t, callTool(t, session, "lore_recall", map[string]any{"cue": cue, "min_score": 0.1})); len(found.Result.Sources) != 1 || found.Result.Sources[0].CapturedAt == "" {
 		t.Fatalf("recall sources = %+v", found)
 	}
 	if found := decodeOutput[RecallOutput](t, callTool(t, session, "lore_recall", map[string]any{"cue": cue, "min_score": 0.1, "sources": 0, "neighbors": 0})); len(found.Result.Sources) != 0 {
 		t.Fatalf("suppressed recall sources = %+v", found)
+	}
+	impact := decodeOutput[ImpactOutput](t, callTool(t, session, "lore_impact", map[string]any{"reference": "page_project_foo"}))
+	if impact.Operation != "lore_impact" || impact.Result.Target.ID != "page_project_foo" || impact.Result.MaxDepth != 2 {
+		t.Fatalf("impact = %+v", impact)
+	}
+	missing, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "lore_impact", Arguments: map[string]any{"reference": "page_absent"}})
+	if err != nil || !missing.IsError || !strings.Contains(toolResultText(t, missing), `"code":"not_found"`) {
+		t.Fatalf("missing impact target = %+v, %v", missing, err)
 	}
 	due := decodeOutput[DueOutput](t, callTool(t, session, "lore_due", map[string]any{"as_of": "2026-08-01"}))
 	if due.Operation != "lore_due" || due.Result.AsOf != "2026-08-01" || len(due.Result.Pages) != 0 {
@@ -91,7 +99,7 @@ func TestKnowledgeToolsOnLocalStdio(t *testing.T) {
 		t.Fatal(err)
 	}
 	querySession := connectServer(t, NewWithOptions(newTestService(t), query, nil, Options{AllowSingleWriterSave: true}))
-	if got := strings.Join(offeredKnowledgeTools(t, querySession), ","); got != "lore_catalog,lore_due,lore_recall" {
+	if got := strings.Join(offeredKnowledgeTools(t, querySession), ","); got != "lore_catalog,lore_due,lore_impact,lore_recall" {
 		t.Fatalf("local-query tools = %s", got)
 	}
 	limited := testPrincipal(t, "limited", []auth.Permission{auth.PermissionQuery, auth.PermissionInspect, auth.PermissionCurate}, []string{"normal", "sensitive"})
@@ -165,6 +173,9 @@ func TestKnowledgeToolsNeverReachHTTP(t *testing.T) {
 			arguments := map[string]any{}
 			if tool == "lore_recall" {
 				arguments["cue"] = "Project Foo"
+			}
+			if tool == "lore_impact" {
+				arguments["reference"] = "page_project_foo"
 			}
 			result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: tool, Arguments: arguments})
 			if err == nil && !result.IsError {

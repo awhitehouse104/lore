@@ -7,6 +7,38 @@ Milestones 1–5 and the complete release matrix are finished.
 
 ## Post-v0.4 maintenance
 
+- **Recall quality, lineage, and supersession (v0.6 scope):** completed
+  2026-12-27 from the owner-provided `docs/spec-living-brain-v0.6.md`; not yet
+  tagged or released.
+  - *Evaluation:* `eval/recall` and `make eval-recall` measure recall on a
+    synthetic corpus of 129 positive and 40 negative cues with fixed
+    development and held-out splits, and ablate every ranking mechanism.
+  - *Recall* ranks pages and sources in separate lanes, joins inflections,
+    accepts one-edit misspellings of unknown words but never of tokens with
+    digits, matches two-letter uppercase acronyms as supporting evidence, needs
+    two terms for short cues, and requires a source to hold its evidence within
+    one passage. Held-out page hit@1 rose from 49/64 to 61/64 and source
+    abstention from 14/20 to 19/20.
+  - *Decisions:* admission on one rare metadata term and a title, alias, and
+    summary boost are implemented but off, because the first lost abstentions
+    and the second changed nothing. Cues of six or more terms still need three
+    matches. IDF assumes at least ten documents per lane, or a young repository
+    could never clear the threshold.
+  - *Known limitation:* held-out page abstention is 18/20, against 19/20 in
+    v0.5. Stemming causes it (`nesting` finds `nested`) and is kept because it
+    finds six more pages across the suite.
+  - *Lineage:* every recalled source carries its capture date, origin, and
+    integration record; every page its review and expiry state and the date of
+    its newest evidence. New read-only `lore impact` and local stdio
+    `lore_impact` list the pages that may depend on a source or page.
+  - *Supersession and conflicts:* optional `superseded_by` is linted for missing
+    targets and cycles and protects its target from `prune-expired`.
+    `> [!conflict]` blocks surface in recall and health. `lore due` still
+    considers only page-level `review_after`.
+
+  HTTP exposes none of this. `go vet ./...`, `go test ./...`,
+  `go test -race ./...`, and `go build ./cmd/lore` all pass, and recall and
+  impact were checked against a disposable clone of a real repository.
 - **Living-brain maintenance (v0.5 scope):** completed 2026-12-21 from the
   owner-approved `docs/spec-living-brain-v0.5.md`; not yet tagged or released.
   - *Index fix:* SQLite 3.53.3 FTS5 `secure-delete` can leave deleted rows in a

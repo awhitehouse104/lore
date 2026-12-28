@@ -46,6 +46,20 @@ type RecallOutput struct {
 	Result        core.RecallResult `json:"result"`
 }
 
+type ImpactInput struct {
+	Reference string `json:"reference"`
+	Depth     int    `json:"depth,omitempty"`
+	All       bool   `json:"all,omitempty"`
+}
+
+type ImpactOutput struct {
+	SchemaVersion int               `json:"schema_version"`
+	Status        string            `json:"status"`
+	RequestID     string            `json:"request_id"`
+	Operation     string            `json:"operation"`
+	Result        core.ImpactResult `json:"result"`
+}
+
 type DueInput struct {
 	AsOf string `json:"as_of,omitempty"`
 }
@@ -101,6 +115,7 @@ func (s *Server) addKnowledgeTools() {
 	if s.principal.Has(auth.PermissionQuery) {
 		mcp.AddTool(s.mcp, catalogTool(), s.catalog)
 		mcp.AddTool(s.mcp, recallTool(), s.recall)
+		mcp.AddTool(s.mcp, impactTool(), s.impact)
 		mcp.AddTool(s.mcp, dueTool(), s.due)
 	}
 	if s.principal.Has(auth.PermissionInspect) {
@@ -154,6 +169,25 @@ func (s *Server) recall(ctx context.Context, _ *mcp.CallToolRequest, input Recal
 	summary := fmt.Sprintf("Recalled %d page(s), %d linked page(s), and %d source(s).", len(result.Pages), len(result.Neighbors), len(result.Sources))
 	if result.Abstained {
 		summary = "Nothing relevant recalled."
+	}
+	return textResult(summary), output, nil
+}
+
+func (s *Server) impact(ctx context.Context, _ *mcp.CallToolRequest, input ImpactInput) (*mcp.CallToolResult, ImpactOutput, error) {
+	requestID := requestID(ctx)
+	if callResult, toolErr := s.requireKnowledgeAccess(auth.PermissionQuery, requestID); toolErr != nil {
+		return callResult, ImpactOutput{}, toolErr
+	}
+	result, err := s.service.Impact(ctx, input.Reference, core.ImpactOptions{MaxDepth: input.Depth, All: input.All})
+	if err != nil {
+		callResult, toolErr := mappedToolError(err, requestID)
+		return callResult, ImpactOutput{}, toolErr
+	}
+	output := ImpactOutput{SchemaVersion: schemaVersion, Status: "ok", RequestID: requestID, Operation: "lore_impact", Result: result}
+	summary := fmt.Sprintf("%d page(s) link here directly and %d more may be affected.", len(result.DirectInbound), len(result.DownstreamPages))
+	if result.Target.CapturedAt != "" {
+		summary = fmt.Sprintf("Integrated into %d page(s) and cited by %d; %d more may be affected; %d ledger mismatch(es).",
+			len(result.IntegratedPages), len(result.CitingPages), len(result.DownstreamPages), len(result.LedgerMismatches))
 	}
 	return textResult(summary), output, nil
 }
@@ -242,6 +276,20 @@ func recallTool() *mcp.Tool {
 			"sources":   limit(0, recall.DefaultSourceLimit, "Maximum source matches; 0 omits them."),
 			"neighbors": limit(0, core.DefaultRecallNeighbors, "Maximum linked pages added around matches; 0 omits them."),
 			"min_score": map[string]any{"type": "number", "exclusiveMinimum": 0, "default": recall.DefaultMinScore, "description": "Evidence threshold for matches on terms alone."},
+			"all":       map[string]any{"type": "boolean", "default": false, "description": "Include archived and superseded pages."},
+		}),
+	}
+}
+
+func impactTool() *mcp.Tool {
+	return &mcp.Tool{
+		Name:        "lore_impact",
+		Title:       "List Lore pages to review",
+		Description: "List pages that may depend on a source or page that was corrected, retracted, or replaced. Downstream pages are candidates found through links, not proven dependencies. Nothing is changed. Local stdio only.",
+		Annotations: readOnlyAnnotations("List Lore pages to review"),
+		InputSchema: objectSchema([]string{"reference"}, map[string]any{
+			"reference": map[string]any{"type": "string", "minLength": 1, "maxLength": 4096, "description": "Source or page ID, or repository path."},
+			"depth":     map[string]any{"type": "integer", "minimum": 1, "maximum": core.MaximumImpactDepth, "default": core.DefaultImpactDepth, "description": "Maximum links followed to downstream pages."},
 			"all":       map[string]any{"type": "boolean", "default": false, "description": "Include archived and superseded pages."},
 		}),
 	}

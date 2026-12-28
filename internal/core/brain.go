@@ -30,6 +30,9 @@ const (
 	DefaultPendingLimit    = 200
 	MaximumPendingLimit    = 5000
 	pendingSnippetLimit    = 160
+	// maximumOpenConflicts is how many conflict blocks one page may carry
+	// before Health suggests resolving some.
+	maximumOpenConflicts = 3
 )
 
 type pageNode struct {
@@ -38,13 +41,17 @@ type pageNode struct {
 	outbound []string
 	inbound  []string
 	sources  []string
+	// successorOf holds the paths of pages whose superseded_by names this one.
+	successorOf []string
 }
 
 type knowledgeGraph struct {
 	documents []*docs.Document
 	pages     map[string]*pageNode
 	pagePaths []string
-	sources   map[string]*docs.Document
+	// pageByID maps a page ID to its path.
+	pageByID map[string]string
+	sources  map[string]*docs.Document
 	// citedBy maps a source path to the IDs of pages that link to it.
 	citedBy  map[string][]string
 	warnings []catalog.Warning
@@ -63,6 +70,7 @@ func (s *Service) scanGraph(ctx context.Context) (*knowledgeGraph, error) {
 	graph := &knowledgeGraph{
 		documents: scanned.Documents,
 		pages:     map[string]*pageNode{},
+		pageByID:  map[string]string{},
 		sources:   map[string]*docs.Document{},
 		citedBy:   map[string][]string{},
 		warnings:  warnings,
@@ -77,7 +85,15 @@ func (s *Service) scanGraph(ctx context.Context) (*knowledgeGraph, error) {
 	}
 	sort.Strings(graph.pagePaths)
 	for _, path := range graph.pagePaths {
+		if id := graph.pages[path].document.Page.ID; graph.pageByID[id] == "" {
+			graph.pageByID[id] = path
+		}
+	}
+	for _, path := range graph.pagePaths {
 		node := graph.pages[path]
+		if successor, ok := graph.pageByID[node.document.Page.SupersededBy]; ok && successor != path {
+			graph.pages[successor].successorOf = append(graph.pages[successor].successorOf, path)
+		}
 		seen := map[string]bool{path: true}
 		for _, line := range strings.Split(string(node.document.Body), "\n") {
 			for _, destination := range markdownlink.Destinations(line) {
@@ -757,6 +773,9 @@ const (
 	MaximumRecallCueBytes  = 1 << 20
 )
 
+// RecallMatch is one recalled page or source. Updated, the review and expiry
+// fields, EvidenceThrough, SupersededBy, and the conflict fields describe
+// pages; CapturedAt, Origin, and the integration fields describe sources.
 type RecallMatch struct {
 	Path     string   `json:"path"`
 	ID       string   `json:"id"`
@@ -770,6 +789,29 @@ type RecallMatch struct {
 	Terms    []string `json:"terms"`
 	Line     int      `json:"line"`
 	Snippet  string   `json:"snippet"`
+
+	ReviewAfter  string `json:"review_after,omitempty"`
+	ReviewDue    bool   `json:"review_due,omitempty"`
+	ExpiresAfter string `json:"expires_after,omitempty"`
+	Expired      bool   `json:"expired,omitempty"`
+	// EvidenceThrough is the latest UTC capture date among the cited sources.
+	EvidenceThrough string           `json:"evidence_through,omitempty"`
+	SupersededBy    string           `json:"superseded_by,omitempty"`
+	OpenConflicts   int              `json:"open_conflicts,omitempty"`
+	Conflicts       []RecallConflict `json:"conflicts,omitempty"`
+
+	CapturedAt     string   `json:"captured_at,omitempty"`
+	Origin         string   `json:"origin,omitempty"`
+	IntegratedAt   string   `json:"integrated_at,omitempty"`
+	IntegratedInto []string `json:"integrated_into,omitempty"`
+}
+
+// RecallConflict is an unresolved disagreement recorded on a recalled page.
+type RecallConflict struct {
+	Claim       string `json:"claim"`
+	Line        int    `json:"line"`
+	CurrentUse  string `json:"current_use,omitempty"`
+	ReviewAfter string `json:"review_after,omitempty"`
 }
 
 type RecallNeighbor struct {
@@ -783,13 +825,19 @@ type RecallNeighbor struct {
 }
 
 type RecallResult struct {
-	SchemaVersion int               `json:"schema_version"`
-	Abstained     bool              `json:"abstained"`
-	CueTerms      []string          `json:"cue_terms"`
-	Pages         []RecallMatch     `json:"pages"`
-	Neighbors     []RecallNeighbor  `json:"neighbors"`
-	Sources       []RecallMatch     `json:"sources"`
-	Warnings      []catalog.Warning `json:"warnings"`
+	SchemaVersion int `json:"schema_version"`
+	// Abstained is true when the result holds no pages and no sources.
+	Abstained bool `json:"abstained"`
+	// PagesAbstained and SourcesAbstained report that no page or no source had
+	// sufficient evidence. SourcesAbstained is false when sources matched but
+	// the caller asked to omit them.
+	PagesAbstained   bool              `json:"pages_abstained"`
+	SourcesAbstained bool              `json:"sources_abstained"`
+	CueTerms         []string          `json:"cue_terms"`
+	Pages            []RecallMatch     `json:"pages"`
+	Neighbors        []RecallNeighbor  `json:"neighbors"`
+	Sources          []RecallMatch     `json:"sources"`
+	Warnings         []catalog.Warning `json:"warnings"`
 }
 
 // Recall surfaces what the repository already holds about a passage of text.
@@ -837,14 +885,17 @@ func (s *Service) Recall(ctx context.Context, cue string, options RecallOptions)
 		MinScore:    options.MinScore,
 	})
 	result.CueTerms = ranked.CueTerms
+	result.PagesAbstained = len(ranked.Pages) == 0
+	result.SourcesAbstained = len(ranked.Sources) == 0
+	today := s.today()
 	included := map[string]bool{}
 	for _, hit := range ranked.Pages {
 		included[hit.Document.Path] = true
-		result.Pages = append(result.Pages, recallMatch(hit))
+		result.Pages = append(result.Pages, graph.recallMatch(hit, today))
 	}
 	if !options.NoSources {
 		for _, hit := range ranked.Sources {
-			result.Sources = append(result.Sources, recallMatch(hit))
+			result.Sources = append(result.Sources, graph.recallMatch(hit, today))
 		}
 	}
 	neighbors := options.Neighbors
@@ -880,7 +931,10 @@ func (s *Service) Recall(ctx context.Context, cue string, options RecallOptions)
 	return result, nil
 }
 
-func recallMatch(hit recall.Hit) RecallMatch {
+// recallMatch describes a hit with everything a reader needs to judge its age
+// and lineage. It names related documents without checking their sensitivity,
+// so it is only for callers that may read every sensitivity.
+func (g *knowledgeGraph) recallMatch(hit recall.Hit, today string) RecallMatch {
 	match := RecallMatch{
 		Path:     hit.Document.Path,
 		ID:       hit.Document.ID(),
@@ -896,8 +950,50 @@ func recallMatch(hit recall.Hit) RecallMatch {
 		match.Status = page.Status
 		match.Updated = string(page.Updated)
 		match.Summary = strings.TrimSpace(page.Summary)
+		match.ReviewAfter = string(page.ReviewAfter)
+		match.ReviewDue = page.ReviewAfter != "" && string(page.ReviewAfter) <= today
+		match.ExpiresAfter = string(page.ExpiresAfter)
+		match.Expired = page.ExpiresAfter != "" && string(page.ExpiresAfter) <= today
+		match.EvidenceThrough = g.evidenceThrough(match.Path)
+		match.SupersededBy = page.SupersededBy
+		for _, conflict := range pageConflicts(hit.Document) {
+			match.Conflicts = append(match.Conflicts, RecallConflict{
+				Claim: conflict.Claim, Line: conflict.Line, CurrentUse: conflict.CurrentUse, ReviewAfter: conflict.ReviewAfter,
+			})
+		}
+		match.OpenConflicts = len(match.Conflicts)
+	}
+	if source := hit.Document.Source; source != nil {
+		match.CapturedAt = string(source.CapturedAt)
+		match.Origin = source.Origin
+		match.IntegratedAt = string(source.IntegratedAt)
+		match.IntegratedInto = append([]string(nil), source.IntegratedInto...)
 	}
 	return match
+}
+
+// evidenceThrough returns the latest UTC capture date among a page's cited
+// sources, or an empty string when it cites none.
+func (g *knowledgeGraph) evidenceThrough(path string) string {
+	latest := ""
+	for _, source := range g.pages[path].sources {
+		captured, err := time.Parse(time.RFC3339, string(g.sources[source].Source.CapturedAt))
+		if err != nil {
+			continue
+		}
+		latest = max(latest, captured.UTC().Format("2006-01-02"))
+	}
+	return latest
+}
+
+// pageConflicts returns a page's conflict blocks with file line numbers.
+func pageConflicts(document *docs.Document) []docs.Conflict {
+	conflicts := docs.ParseConflicts(document.Body)
+	offset := strings.Count(string(document.Data[:document.BodyOffset]), "\n")
+	for index := range conflicts {
+		conflicts[index].Line += offset
+	}
+	return conflicts
 }
 
 // Health
@@ -939,7 +1035,7 @@ type HealthResult struct {
 // Health reports structural signs that knowledge is rotting: pages nothing
 // links to, pages past review or expiration, pages with no summary or no
 // evidence, pages too large to stay coherent, pages untouched with no review
-// date, and a repository over its configured budgets. It never fails on
+// date, conflict blocks that pile up or are due for review, and a repository over its configured budgets. It never fails on
 // findings; lint remains the integrity gate.
 func (s *Service) Health(ctx context.Context, options HealthOptions) (HealthResult, error) {
 	result := HealthResult{SchemaVersion: SchemaVersion, Findings: []HealthFinding{}, Warnings: []catalog.Warning{}}
@@ -989,6 +1085,15 @@ func (s *Service) Health(ctx context.Context, options HealthOptions) (HealthResu
 		if pageExpired(page, result.AsOf) {
 			result.ExpiredPageCount++
 			add("expired_page", "expires_after "+string(page.ExpiresAfter)+" has passed; delete or extend")
+		}
+		conflicts := pageConflicts(node.document)
+		if len(conflicts) > maximumOpenConflicts {
+			add("too_many_conflicts", fmt.Sprintf("%d open conflict blocks exceeds %d; resolve or drop some", len(conflicts), maximumOpenConflicts))
+		}
+		for _, conflict := range conflicts {
+			if conflict.ReviewAfter != "" && conflict.ReviewAfter <= result.AsOf {
+				add("conflict_review_due", fmt.Sprintf("conflict on line %d is due for review since %s", conflict.Line, conflict.ReviewAfter))
+			}
 		}
 		if strings.TrimSpace(page.Summary) == "" {
 			add("missing_summary", "no summary frontmatter for the catalog")

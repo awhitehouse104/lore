@@ -1,0 +1,1187 @@
+version: 1
+name: lore-recall-baseline
+description: Synthetic cue-driven recall cases with page and source labels, near-domain abstention probes, and a fixed held-out split.
+corpus: corpus
+cases:
+  - id: direct_backup
+    category: direct
+    split: dev
+    cue: "Is our backup rotation still running?"
+    pages: [page_backup_rotation]
+    sources: [src_01KD0000000000000Z00000KS8]
+
+  - id: direct_acme
+    category: direct
+    split: held_out
+    cue: "Vendors are racing to add ACME support to appliances."
+    pages: [page_certificate_renewal]
+    sources: []
+
+  - id: direct_gp
+    category: direct
+    split: dev
+    cue: "Someone asked about the Dynamics GP exit offer."
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: direct_sbir
+    category: direct
+    split: held_out
+    cue: "New SBIR solicitation published today."
+    pages: [page_seed_grants]
+    sources: []
+
+  - id: direct_seedfund
+    category: direct
+    split: dev
+    cue: "America's Seed Fund announced new deadlines."
+    pages: [page_seed_grants]
+    sources: []
+
+  - id: direct_living
+    category: direct
+    split: held_out
+    cue: "How do we describe living memory to newcomers?"
+    pages: [page_agent_memory]
+    sources: []
+
+  - id: direct_expiration
+    category: direct
+    split: dev
+    cue: "Page expiration came up in the support channel."
+    pages: [page_expiring_pages]
+    sources: []
+
+  - id: direct_levain
+    category: direct
+    split: held_out
+    cue: "My levain smells of acetone."
+    pages: [page_sourdough]
+    sources: []
+
+  - id: direct_vlan
+    category: direct
+    split: dev
+    cue: "Does the VLAN plan allow a doorbell camera?"
+    pages: [page_home_network]
+    sources: [src_01KD0000000000000Z00004Q87]
+
+  - id: direct_retainers
+    category: direct
+    split: held_out
+    cue: "A prospect asked how our monthly retainers work."
+    pages: [page_retainer_pricing]
+    sources: [src_01KD0000000000000Z00006N3Z]
+
+  - id: direct_keymap
+    category: direct
+    split: dev
+    cue: "Where is the keymap documented?"
+    pages: [page_keyboard_firmware]
+    sources: []
+
+  - id: direct_annotation
+    category: direct
+    split: held_out
+    cue: "Annotation quality is slipping again."
+    pages: [page_labeling_workflow]
+    sources: [src_01KD0000000000000Z0000401T]
+
+  - id: direct_captioning
+    category: direct
+    split: dev
+    cue: "We need captioning for the keynote."
+    pages: [page_subtitles]
+    sources: [src_01KD0000000000000Z00007M1V]
+
+  - id: direct_waxing
+    category: direct
+    split: held_out
+    cue: "Is chain waxing worth the trouble?"
+    pages: [page_drivetrain]
+    sources: [src_01KD0000000000000Z000065N1]
+
+  - id: direct_blameless
+    category: direct
+    split: dev
+    cue: "They want a blameless review after yesterday's outage."
+    pages: [page_postmortems]
+    sources: []
+
+  - id: natural_restore
+    category: natural
+    split: dev
+    cue: "How long does it take to restore a snapshot onto a spare host?"
+    pages: [page_backup_rotation]
+    sources: [src_01KD0000000000000Z00000KS8]
+
+  - id: natural_offsite_alarm
+    category: natural
+    split: held_out
+    cue: "What happens if the weekly copy to the second provider goes missing?"
+    pages: [page_backup_rotation]
+    sources: [src_01KD0000000000000Z00000KS8]
+
+  - id: natural_printer_cert
+    category: natural
+    split: dev
+    cue: "The label printer cannot request TLS certificates on its own."
+    pages: [page_certificate_renewal]
+    sources: [src_01KD0000000000000Z00000VGQ]
+
+  - id: natural_47
+    category: natural
+    split: held_out
+    cue: "Browsers will only accept certificates with a maximum lifetime of 47 days."
+    pages: [page_certificate_renewal]
+    sources: [src_01KD0000000000000Z00000VGQ]
+
+  - id: natural_gp_history
+    category: natural
+    split: dev
+    cue: "A distributor worries about losing historical transactions when changing accounting systems."
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: natural_gp_customizations
+    category: natural
+    split: held_out
+    cue: "We could sell an assessment that inventories customizations before the ledger import."
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: natural_pi
+    category: natural
+    split: dev
+    cue: "Must the principal investigator be employed by the company?"
+    pages: [page_seed_grants]
+    sources: [src_01KD0000000000000Z00001AZN]
+
+  - id: natural_uncertainty
+    category: natural
+    split: held_out
+    cue: "Reviewers declined it because no technical uncertainty was named."
+    pages: [page_seed_grants]
+    sources: [src_01KD0000000000000Z00001AZN]
+
+  - id: natural_transcripts
+    category: natural
+    split: dev
+    cue: "Replaying raw transcripts does not scale for agents that run for weeks."
+    pages: [page_agent_memory]
+    sources: [src_01KD0000000000000Z00001JQ4]
+
+  - id: natural_dates
+    category: natural
+    split: held_out
+    cue: "Do readers do better when dates are shown beside recalled claims?"
+    pages: [page_agent_memory]
+    sources: [src_01KD0000000000000Z00001JQ4]
+
+  - id: natural_price_lists
+    category: natural
+    split: dev
+    cue: "What do we do with price lists nobody trusts any more?"
+    pages: [page_expiring_pages]
+    sources: [src_01KD0000000000000Z00001TEK]
+
+  - id: natural_dry_run
+    category: natural
+    split: held_out
+    cue: "Does pruning delete anything by default or is it a dry run?"
+    pages: [page_expiring_pages]
+    sources: []
+
+  - id: natural_nested
+    category: natural
+    split: dev
+    cue: "Which model kept every argument in nested tool calls?"
+    pages: [page_heron_63]
+    sources: [src_01KD0000000000000Z000029XH, src_01KD0000000000000Z00002262]
+
+  - id: natural_summaries
+    category: natural
+    split: held_out
+    cue: "Which model is acceptable for summaries of meeting notes?"
+    pages: [page_heron_61]
+    sources: [src_01KD0000000000000Z00002262]
+
+  - id: natural_drain
+    category: natural
+    split: dev
+    cue: "Do we have to drain the queue and stop workers before upgrading?"
+    pages: [page_orbit_v24]
+    sources: [src_01KD0000000000000Z00002HN0]
+
+  - id: natural_webhook
+    category: natural
+    split: held_out
+    cue: "A receiver still verifies the legacy webhook signature."
+    pages: [page_orbit_v25]
+    sources: [src_01KD0000000000000Z00002SCF]
+
+  - id: natural_rail
+    category: natural
+    split: dev
+    cue: "Is rail preferred for conferences under five hours away?"
+    pages: [page_travel_budget_2026]
+    sources: [src_01KD0000000000000Z0000313Y]
+
+  - id: natural_hotel
+    category: natural
+    split: held_out
+    cue: "What is the cap on hotel nights?"
+    pages: [page_travel_budget_2027]
+    sources: [src_01KD0000000000000Z000038VD]
+
+  - id: natural_grey
+    category: natural
+    split: dev
+    cue: "There is a grey liquid layer on top of the starter."
+    pages: [page_sourdough]
+    sources: [src_01KD0000000000000Z00003GJW]
+
+  - id: natural_fridge
+    category: natural
+    split: held_out
+    cue: "How often should a refrigerated starter get a feeding?"
+    pages: [page_sourdough]
+    sources: [src_01KD0000000000000Z00003GJW]
+
+  - id: natural_order_report
+    category: natural
+    split: dev
+    cue: "The order report takes fourteen seconds and the planner has stale statistics."
+    pages: [page_query_tuning]
+    sources: [src_01KD0000000000000Z00003RAB]
+
+  - id: natural_unused_index
+    category: natural
+    split: held_out
+    cue: "Should we drop an index that had no scans in a month?"
+    pages: [page_query_tuning]
+    sources: [src_01KD0000000000000Z00003RAB]
+
+  - id: natural_agreement
+    category: natural
+    split: dev
+    cue: "Agreement between annotators was low because the guideline was ambiguous."
+    pages: [page_labeling_workflow]
+    sources: [src_01KD0000000000000Z0000401T]
+
+  - id: natural_leak
+    category: natural
+    split: held_out
+    cue: "A test item leaked into the training split."
+    pages: [page_labeling_workflow]
+    sources: [src_01KD0000000000000Z0000401T]
+
+  - id: natural_first_response
+    category: natural
+    split: dev
+    cue: "How quickly is a first response due on a code change?"
+    pages: [page_review_etiquette]
+    sources: [src_01KD0000000000000Z000047S9]
+
+  - id: natural_merge
+    category: natural
+    split: held_out
+    cue: "Who should merge, the author or the reviewer?"
+    pages: [page_review_etiquette]
+    sources: [src_01KD0000000000000Z000047S9]
+
+  - id: natural_reminder
+    category: natural
+    split: dev
+    cue: "When do we send a polite reminder about a late invoice?"
+    pages: [page_invoicing]
+    sources: [src_01KD0000000000000Z00004FGR]
+
+  - id: natural_deposit
+    category: natural
+    split: held_out
+    cue: "Do we collect a deposit before fixed-price work?"
+    pages: [page_invoicing]
+    sources: [src_01KD0000000000000Z00004FGR]
+
+  - id: natural_cameras
+    category: natural
+    split: dev
+    cue: "Can the cameras reach the internet from the appliance segment?"
+    pages: [page_home_network]
+    sources: [src_01KD0000000000000Z00004Q87]
+
+  - id: natural_attic
+    category: natural
+    split: held_out
+    cue: "Does the access point in the attic cover the garden?"
+    pages: [page_home_network]
+    sources: [src_01KD0000000000000Z00004Q87]
+
+  - id: natural_payback
+    category: natural
+    split: dev
+    cue: "What payback should we expect at the current electricity tariff?"
+    pages: [page_solar_battery]
+    sources: [src_01KD0000000000000Z00004YZP]
+
+  - id: natural_reserve
+    category: natural
+    split: held_out
+    cue: "How much reserve did the installer recommend keeping for outages?"
+    pages: [page_solar_battery]
+    sources: [src_01KD0000000000000Z00004YZP]
+
+  - id: natural_basil
+    category: natural
+    split: dev
+    cue: "Why did the herbs rot when they shared a valve with tomatoes?"
+    pages: [page_raised_beds]
+    sources: [src_01KD0000000000000Z000056Q5]
+
+  - id: natural_probe
+    category: natural
+    split: held_out
+    cue: "Will the moisture probe skip watering after rain?"
+    pages: [page_raised_beds]
+    sources: [src_01KD0000000000000Z000056Q5]
+
+  - id: natural_prod_creds
+    category: natural
+    split: dev
+    cue: "May an external freelancer receive production credentials?"
+    pages: [page_contractor_onboarding]
+    sources: [src_01KD0000000000000Z00005EEM]
+
+  - id: natural_offboard
+    category: natural
+    split: held_out
+    cue: "What is the offboarding list when a contractor leaves?"
+    pages: [page_contractor_onboarding]
+    sources: []
+
+  - id: natural_actions
+    category: natural
+    split: dev
+    cue: "How many follow-up actions should an incident write-up contain?"
+    pages: [page_postmortems]
+    sources: [src_01KD0000000000000Z00005P63]
+
+  - id: natural_timeline
+    category: natural
+    split: held_out
+    cue: "Write down the timeline and contributing causes while memories are fresh."
+    pages: [page_postmortems]
+    sources: [src_01KD0000000000000Z00005P63]
+
+  - id: natural_loudness
+    category: natural
+    split: dev
+    cue: "What loudness should an episode be levelled to?"
+    pages: [page_podcast]
+    sources: [src_01KD0000000000000Z00005XXJ]
+
+  - id: natural_guest_track
+    category: natural
+    split: held_out
+    cue: "The guest forgot the local recording and the raw track is unusable."
+    pages: [page_podcast]
+    sources: [src_01KD0000000000000Z00005XXJ]
+
+  - id: natural_elongation
+    category: natural
+    split: dev
+    cue: "At what elongation is a chain due for replacement?"
+    pages: [page_drivetrain]
+    sources: [src_01KD0000000000000Z000065N1]
+
+  - id: natural_wake
+    category: natural
+    split: held_out
+    cue: "Would a fixed wake time shorten the minutes needed to fall asleep?"
+    pages: [page_sleep_log]
+    sources: [src_01KD0000000000000Z00006DCG]
+
+  - id: natural_magnesium
+    category: natural
+    split: dev
+    cue: "Is magnesium any help at night?"
+    pages: [page_sleep_log]
+    sources: [src_01KD0000000000000Z00006DCG]
+
+  - id: natural_rollover
+    category: natural
+    split: held_out
+    cue: "A client wants unused hours to roll over into the next month."
+    pages: [page_retainer_pricing]
+    sources: [src_01KD0000000000000Z00006N3Z]
+
+  - id: natural_tapping
+    category: natural
+    split: dev
+    cue: "Accidental shortcuts appear when typing quickly with home row modifiers."
+    pages: [page_keyboard_firmware]
+    sources: [src_01KD0000000000000Z00006WVE]
+
+  - id: natural_flash
+    category: natural
+    split: held_out
+    cue: "Can both halves be flashed together?"
+    pages: [page_keyboard_firmware]
+    sources: [src_01KD0000000000000Z00006WVE]
+
+  - id: natural_binaries
+    category: natural
+    split: dev
+    cue: "Why did we choose static binaries for backend services?"
+    pages: [page_service_language]
+    sources: [src_01KD0000000000000Z000074JX]
+
+  - id: natural_goroutine
+    category: natural
+    split: held_out
+    cue: "Another goroutine leak was found in review."
+    pages: [page_service_language]
+    sources: [src_01KD0000000000000Z000074JX]
+
+  - id: natural_vendor_terms
+    category: natural
+    split: dev
+    cue: "A vendor changed its terms and may now train on our inputs."
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: natural_signoff
+    category: natural
+    split: held_out
+    cue: "Does a person sign off on machine drafted deliverables?"
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: natural_glossary
+    category: natural
+    split: dev
+    cue: "Product names keep getting mangled by machine translation."
+    pages: [page_subtitles]
+    sources: [src_01KD0000000000000Z00007M1V]
+
+  - id: natural_reading_speed
+    category: natural
+    split: held_out
+    cue: "What reading speed in characters per second is acceptable?"
+    pages: [page_subtitles]
+    sources: [src_01KD0000000000000Z00007M1V]
+
+  - id: natural_queue_cap
+    category: natural
+    split: dev
+    cue: "My saved articles keep piling up; should there be a cap?"
+    pages: [page_reading_queue]
+    sources: [src_01KD0000000000000Z00007VSA]
+
+  - id: natural_skim
+    category: natural
+    split: held_out
+    cue: "Is a fifteen minute skim enough to discard papers?"
+    pages: [page_reading_queue]
+    sources: [src_01KD0000000000000Z00007VSA]
+
+  - id: morph_consolidating
+    category: morphology
+    split: dev
+    cue: "Tips for consolidating memories?"
+    pages: [page_agent_memory]
+    sources: []
+
+  - id: morph_consolidated
+    category: morphology
+    split: held_out
+    cue: "Which pages were consolidated by the agents?"
+    pages: [page_agent_memory]
+    sources: [src_01KD0000000000000Z00001JQ4]
+
+  - id: morph_expiring
+    category: morphology
+    split: dev
+    cue: "This watchlist expires soon, can it be prunable?"
+    pages: [page_expiring_pages]
+    sources: []
+
+  - id: morph_expired
+    category: morphology
+    split: held_out
+    cue: "Declaring when volatile content expired."
+    pages: [page_expiring_pages]
+    sources: [src_01KD0000000000000Z00001TEK]
+
+  - id: morph_migrating
+    category: morphology
+    split: dev
+    cue: "Customers migrating off GP need planning."
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: morph_renewing
+    category: morphology
+    split: held_out
+    cue: "Renewing certificate files by hand."
+    pages: [page_certificate_renewal]
+    sources: [src_01KD0000000000000Z00000VGQ]
+
+  - id: morph_replicating
+    category: morphology
+    split: dev
+    cue: "Replicating snapshot archives between regions."
+    pages: [page_backup_rotation]
+    sources: []
+
+  - id: morph_indexing
+    category: morphology
+    split: held_out
+    cue: "Indexing made the reports quicker but writing slower."
+    pages: [page_query_tuning]
+    sources: [src_01KD0000000000000Z00003RAB]
+
+  - id: morph_annotators
+    category: morphology
+    split: dev
+    cue: "One annotator adjudicated each disagreement."
+    pages: [page_labeling_workflow]
+    sources: [src_01KD0000000000000Z0000401T]
+
+  - id: morph_invoiced
+    category: morphology
+    split: held_out
+    cue: "We invoiced late and the reminders were forgotten."
+    pages: [page_invoicing]
+    sources: [src_01KD0000000000000Z00004FGR]
+
+  - id: morph_irrigating
+    category: morphology
+    split: dev
+    cue: "Timers for irrigating herb beds."
+    pages: [page_raised_beds]
+    sources: [src_01KD0000000000000Z000056Q5]
+
+  - id: morph_waxed
+    category: morphology
+    split: held_out
+    cue: "I waxed both chains and rotated them."
+    pages: [page_drivetrain]
+    sources: [src_01KD0000000000000Z000065N1]
+
+  - id: morph_translating
+    category: morphology
+    split: dev
+    cue: "Translating captions for social clip publishing."
+    pages: [page_subtitles]
+    sources: [src_01KD0000000000000Z00007M1V]
+
+  - id: morph_upgrading
+    category: morphology
+    split: held_out
+    cue: "Upgraded a worker without draining."
+    pages: [page_orbit_v25, page_orbit_v24]
+    sources: [src_01KD0000000000000Z00002SCF, src_01KD0000000000000Z00002HN0]
+
+  - id: morph_priced
+    category: morphology
+    split: dev
+    cue: "Pricing by tiers instead of hourly outcomes."
+    pages: [page_retainer_pricing]
+    sources: [src_01KD0000000000000Z00006N3Z]
+
+  - id: morph_evaluating
+    category: morphology
+    split: held_out
+    cue: "Evaluations of nested tool calling."
+    pages: [page_heron_63, page_heron_61]
+    sources: [src_01KD0000000000000Z000029XH, src_01KD0000000000000Z00002262]
+
+  - id: morph_flashing
+    category: morphology
+    split: dev
+    cue: "Flashed one half of the split keyboards."
+    pages: [page_keyboard_firmware]
+    sources: [src_01KD0000000000000Z00006WVE]
+
+  - id: morph_disclosing
+    category: morphology
+    split: held_out
+    cue: "Disclosing machine drafts to a client in contracts."
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: typo_snapshto
+    category: typo
+    split: dev
+    cue: "Encryptd snapshots need a restore drill."
+    pages: [page_backup_rotation]
+    sources: [src_01KD0000000000000Z00000KS8]
+
+  - id: typo_certifcate
+    category: typo
+    split: held_out
+    cue: "Shorter certifcate lifetimes break manual steps."
+    pages: [page_certificate_renewal]
+    sources: [src_01KD0000000000000Z00000VGQ]
+
+  - id: typo_consolidaton
+    category: typo
+    split: dev
+    cue: "Memory consolidaton for agents."
+    pages: [page_agent_memory]
+    sources: [src_01KD0000000000000Z00001JQ4]
+
+  - id: typo_statistcs
+    category: typo
+    split: held_out
+    cue: "Refreshing statistcs helped the planner."
+    pages: [page_query_tuning]
+    sources: [src_01KD0000000000000Z00003RAB]
+
+  - id: typo_modifers
+    category: typo
+    split: dev
+    cue: "Tuning home row modifers."
+    pages: [page_keyboard_firmware]
+    sources: [src_01KD0000000000000Z00006WVE]
+
+  - id: typo_magnesuim
+    category: typo
+    split: held_out
+    cue: "Did magnesuim shorten the time to fall asleep?"
+    pages: [page_sleep_log]
+    sources: [src_01KD0000000000000Z00006DCG]
+
+  - id: typo_retaner
+    category: typo
+    split: dev
+    cue: "Retaner tiers for advisory clients."
+    pages: [page_retainer_pricing]
+    sources: [src_01KD0000000000000Z00006N3Z]
+
+  - id: typo_postmortm
+    category: typo
+    split: held_out
+    cue: "Postmortm follow-up owners."
+    pages: [page_postmortems]
+    sources: [src_01KD0000000000000Z00005P63]
+
+  - id: typo_irrigaton
+    category: typo
+    split: dev
+    cue: "Irrigaton valve for tomatoes."
+    pages: [page_raised_beds]
+    sources: [src_01KD0000000000000Z000056Q5]
+
+  - id: typo_assesment
+    category: typo
+    split: held_out
+    cue: "Fixed-price readiness assesment for distributors."
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: typo_elongaton
+    category: typo
+    split: dev
+    cue: "Measure chain elongaton."
+    pages: [page_drivetrain]
+    sources: [src_01KD0000000000000Z000065N1]
+
+  - id: typo_transcrpt
+    category: typo
+    split: held_out
+    cue: "Publish the episode with a transcrpt."
+    pages: [page_podcast]
+    sources: [src_01KD0000000000000Z00005XXJ]
+
+  - id: version_heron63
+    category: version
+    split: dev
+    cue: "Heron 6.3 input price per million tokens"
+    pages: [page_heron_63]
+    sources: [src_01KD0000000000000Z000029XH]
+
+  - id: version_heron61
+    category: version
+    split: held_out
+    cue: "Heron 6.1 extraction score"
+    pages: [page_heron_61]
+    sources: [src_01KD0000000000000Z00002262]
+
+  - id: version_orbit24
+    category: version
+    split: dev
+    cue: "Notes on Orbit v2.4 for the spare host"
+    pages: [page_orbit_v24]
+    sources: [src_01KD0000000000000Z00002HN0]
+
+  - id: version_orbit25
+    category: version
+    split: held_out
+    cue: "Planning the Orbit v2.5 rollout"
+    pages: [page_orbit_v25]
+    sources: [src_01KD0000000000000Z00002SCF]
+
+  - id: version_2026
+    category: version
+    split: dev
+    cue: "What is the 2026 travel ceiling?"
+    pages: [page_travel_budget_2026]
+    sources: [src_01KD0000000000000Z0000313Y]
+
+  - id: version_2027
+    category: version
+    split: held_out
+    cue: "What is the 2027 travel ceiling?"
+    pages: [page_travel_budget_2027]
+    sources: [src_01KD0000000000000Z000038VD]
+
+  - id: version_conf_2027
+    category: version
+    split: dev
+    cue: "Which conference is approved for 2027?"
+    pages: [page_travel_budget_2027]
+    sources: [src_01KD0000000000000Z000038VD]
+
+  - id: version_conf_2026
+    category: version
+    split: held_out
+    cue: "Which conferences are approved for 2026?"
+    pages: [page_travel_budget_2026]
+    sources: [src_01KD0000000000000Z0000313Y]
+
+  - id: acronym_gp_bc
+    category: acronym
+    split: dev
+    cue: "GP to BC wedge status"
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: acronym_bc
+    category: acronym
+    split: held_out
+    cue: "Reseller quote for a BC project"
+    pages: [page_dynamics_gp_exit]
+    sources: [src_01KD0000000000000Z00001386]
+
+  - id: acronym_ai
+    category: acronym
+    split: dev
+    cue: "AI clause in the contract"
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: acronym_ai_data
+    category: acronym
+    split: held_out
+    cue: "Can client data go into AI tools?"
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: acronym_ml
+    category: acronym
+    split: dev
+    cue: "ML experiments and the frozen split"
+    pages: [page_labeling_workflow]
+    sources: [src_01KD0000000000000Z0000401T]
+
+  - id: acronym_db
+    category: acronym
+    split: held_out
+    cue: "DB server memory limits"
+    pages: [page_query_tuning]
+    sources: []
+
+  - id: acronym_pr
+    category: acronym
+    split: dev
+    cue: "PR is too large, 900 lines"
+    pages: [page_review_etiquette]
+    sources: [src_01KD0000000000000Z000047S9]
+
+  - id: acronym_pr_nits
+    category: acronym
+    split: held_out
+    cue: "Labelling optional remarks in a PR"
+    pages: [page_review_etiquette]
+    sources: [src_01KD0000000000000Z000047S9]
+
+  - id: acronym_ci
+    category: acronym
+    split: dev
+    cue: "CI builds for the firmware"
+    pages: [page_keyboard_firmware]
+    sources: [src_01KD0000000000000Z00006WVE]
+
+  - id: acronym_go
+    category: acronym
+    split: held_out
+    cue: "Should new services be written in Go?"
+    pages: [page_service_language]
+    sources: [src_01KD0000000000000Z000074JX]
+
+  - id: compete_queue_items
+    category: competing
+    split: dev
+    cue: "How many items may the queue hold?"
+    pages: [page_reading_queue]
+    sources: [src_01KD0000000000000Z00007VSA]
+
+  - id: compete_accounts
+    category: competing
+    split: held_out
+    cue: "Which accounts expire after ninety days?"
+    pages: [page_contractor_onboarding]
+    sources: [src_01KD0000000000000Z00005EEM]
+
+  - id: compete_owner
+    category: competing
+    split: dev
+    cue: "Every spawned worker needs an owner and a way to stop."
+    pages: [page_service_language]
+    sources: [src_01KD0000000000000Z000074JX]
+
+  - id: compete_million
+    category: competing
+    split: held_out
+    cue: "Which model has the lower price per million tokens?"
+    pages: [page_heron_61]
+    sources: [src_01KD0000000000000Z00002262, src_01KD0000000000000Z000029XH]
+
+  - id: compete_restore
+    category: competing
+    split: dev
+    cue: "When was a snapshot last restored?"
+    pages: [page_backup_rotation]
+    sources: [src_01KD0000000000000Z00000KS8]
+
+  - id: compete_review
+    category: competing
+    split: held_out
+    cue: "How soon should code get a review?"
+    pages: [page_review_etiquette]
+    sources: [src_01KD0000000000000Z000047S9]
+
+  - id: compete_client_contract
+    category: competing
+    split: dev
+    cue: "What does the contract tell clients about drafts?"
+    pages: [page_ai_disclosure]
+    sources: [src_01KD0000000000000Z00007CAC]
+
+  - id: compete_month
+    category: competing
+    split: held_out
+    cue: "Which tiers do we charge per month for retainers?"
+    pages: [page_retainer_pricing]
+    sources: [src_01KD0000000000000Z00006N3Z]
+
+  - id: compete_notes
+    category: competing
+    split: dev
+    cue: "Weekly notes on tool calls and extraction"
+    pages: [page_heron_63, page_heron_61]
+    sources: [src_01KD0000000000000Z000029XH, src_01KD0000000000000Z00002262]
+
+  - id: compete_budget_client
+    category: competing
+    split: held_out
+    cue: "Did client visits by video lower the travel budget?"
+    pages: [page_travel_budget_2027]
+    sources: [src_01KD0000000000000Z000038VD]
+
+  - id: compete_index
+    category: competing
+    split: dev
+    cue: "Should the pages with old prices be pruned?"
+    pages: [page_expiring_pages]
+    sources: [src_01KD0000000000000Z00001TEK]
+
+  - id: compete_workers
+    category: competing
+    split: held_out
+    cue: "Can workers be upgraded while the queue is running?"
+    pages: [page_orbit_v25, page_orbit_v24]
+    sources: [src_01KD0000000000000Z00002SCF]
+
+  - id: neg_kubernetes
+    category: neg_unrelated
+    split: dev
+    cue: "How do I configure Kubernetes ingress controllers for a multi-tenant cluster?"
+    pages: []
+    sources: []
+
+  - id: neg_byzantine
+    category: neg_unrelated
+    split: held_out
+    cue: "Byzantine mosaics in Ravenna and their restoration history."
+    pages: []
+    sources: []
+
+  - id: neg_trucking
+    category: neg_unrelated
+    split: dev
+    cue: "A logistics firm is expanding its trucking routes across Ohio."
+    pages: []
+    sources: []
+
+  - id: neg_vaccine
+    category: neg_unrelated
+    split: held_out
+    cue: "Vaccination schedules for infants in rural clinics."
+    pages: []
+    sources: []
+
+  - id: neg_quantum
+    category: neg_unrelated
+    split: dev
+    cue: "Quantum error correction with surface codes."
+    pages: []
+    sources: []
+
+  - id: neg_opera
+    category: neg_unrelated
+    split: held_out
+    cue: "Which opera houses commissioned new staging this decade?"
+    pages: []
+    sources: []
+
+  - id: neg_glacier
+    category: neg_unrelated
+    split: dev
+    cue: "Glacier retreat measured by satellite altimetry."
+    pages: []
+    sources: []
+
+  - id: neg_chess
+    category: neg_unrelated
+    split: held_out
+    cue: "Opening theory for the Sicilian defence in chess."
+    pages: []
+    sources: []
+
+  - id: neg_whaling
+    category: neg_unrelated
+    split: dev
+    cue: "Nineteenth century whaling ports and the lighthouse service."
+    pages: []
+    sources: []
+
+  - id: neg_volcano
+    category: neg_unrelated
+    split: held_out
+    cue: "Predicting volcanic eruptions from ground deformation."
+    pages: []
+    sources: []
+
+  - id: neg_mortgage
+    category: neg_unrelated
+    split: dev
+    cue: "Comparing adjustable mortgage products for first-time buyers."
+    pages: []
+    sources: []
+
+  - id: neg_antitrust
+    category: neg_unrelated
+    split: held_out
+    cue: "Antitrust remedies for dominant app stores."
+    pages: []
+    sources: []
+
+  - id: near_backup_cost
+    category: near_domain
+    split: dev
+    cue: "What did the insurance company charge for the storage unit rental?"
+    pages: []
+    sources: []
+
+  - id: near_car_battery
+    category: near_domain
+    split: held_out
+    cue: "My car battery died overnight; which jumper cables should I buy?"
+    pages: []
+    sources: []
+
+  - id: near_memory_ram
+    category: near_domain
+    split: dev
+    cue: "Which laptop has the most memory for video games?"
+    pages: []
+    sources: []
+
+  - id: near_grant_city
+    category: near_domain
+    split: held_out
+    cue: "Did the city grant permission for the street festival?"
+    pages: []
+    sources: []
+
+  - id: near_garden_party
+    category: near_domain
+    split: dev
+    cue: "Who is catering the garden party for the school?"
+    pages: []
+    sources: []
+
+  - id: near_bike_race
+    category: near_domain
+    split: held_out
+    cue: "Which cyclist won the mountain stage of the race?"
+    pages: []
+    sources: []
+
+  - id: near_passport
+    category: near_domain
+    split: dev
+    cue: "How do I renew my passport before the summer holiday?"
+    pages: []
+    sources: []
+
+  - id: near_sleeping_bag
+    category: near_domain
+    split: held_out
+    cue: "Recommend a sleeping bag for camping in the snow."
+    pages: []
+    sources: []
+
+  - id: near_tls_history
+    category: near_domain
+    split: dev
+    cue: "Who invented public key cryptography and in what decade?"
+    pages: []
+    sources: []
+
+  - id: near_payroll
+    category: near_domain
+    split: held_out
+    cue: "How is payroll tax withheld for a foreign subsidiary?"
+    pages: []
+    sources: []
+
+  - id: near_tennis
+    category: near_domain
+    split: dev
+    cue: "Which tennis racket suits a beginner with a sore elbow?"
+    pages: []
+    sources: []
+
+  - id: near_translation_novel
+    category: near_domain
+    split: held_out
+    cue: "Which translation of the Russian novel reads best?"
+    pages: []
+    sources: []
+
+  - id: near_piano
+    category: near_domain
+    split: dev
+    cue: "How many keys does a concert piano keyboard have?"
+    pages: []
+    sources: []
+
+  - id: near_bakery
+    category: near_domain
+    split: held_out
+    cue: "Where is the best bakery near the station?"
+    pages: []
+    sources: []
+
+  - id: near_formal
+    category: near_domain
+    split: dev
+    cue: "The formal country dinner needs a marina permit."
+    pages: []
+    sources: []
+
+  - id: near_podcast_history
+    category: near_domain
+    split: held_out
+    cue: "Which volcano podcast won the science journalism prize?"
+    pages: []
+    sources: []
+
+  - id: near_policy_pool
+    category: near_domain
+    split: dev
+    cue: "What is the swimming pool policy on inflatable toys?"
+    pages: []
+    sources: []
+
+  - id: near_queue_bakery
+    category: near_domain
+    split: held_out
+    cue: "How long is the queue at the ferry terminal on Sundays?"
+    pages: []
+    sources: []
+
+  - id: near_heron_bird
+    category: near_domain
+    split: dev
+    cue: "A grey heron was nesting by the frozen pond."
+    pages: []
+    sources: []
+
+  - id: near_orbit_moon
+    category: near_domain
+    split: held_out
+    cue: "How long does the moon take to complete one orbit?"
+    pages: []
+    sources: []
+
+  - id: scatter_library
+    category: scattered
+    split: dev
+    cue: "The library near the harbor sells violin music and cheese."
+    pages: []
+    sources: []
+
+  - id: scatter_roof
+    category: scattered
+    split: held_out
+    cue: "A contractor photographed the glacier beside the vineyard."
+    pages: []
+    sources: []
+
+  - id: scatter_ferry
+    category: scattered
+    split: dev
+    cue: "Dolphins and storks appeared on the election poster."
+    pages: []
+    sources: []
+
+  - id: scatter_museum
+    category: scattered
+    split: held_out
+    cue: "The museum lent a telescope to the chess players."
+    pages: []
+    sources: []
+
+  - id: scatter_wedding
+    category: scattered
+    split: dev
+    cue: "A wedding on the motorway bridge needs a customs form."
+    pages: []
+    sources: []
+
+  - id: scatter_camera
+    category: scattered
+    split: held_out
+    cue: "The drone filmed bees above the marathon playground."
+    pages: []
+    sources: []
+
+  - id: scatter_shop
+    category: scattered
+    split: dev
+    cue: "The shop ledger mentions a suitcase and a satellite."
+    pages: []
+    sources: []
+
+  - id: scatter_school
+    category: scattered
+    split: held_out
+    cue: "The choir calendar shows a volcano and an aquarium."
+    pages: []
+    sources: []

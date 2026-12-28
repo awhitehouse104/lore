@@ -154,8 +154,8 @@ func TestMCPStdioKeepsStdoutProtocolClean(t *testing.T) {
 			}
 			if requestIndex == 2 {
 				tools := response["result"].(map[string]any)["tools"].([]any)
-				if len(tools) != 7 {
-					t.Fatalf("local-query advertised %d tools, want 7", len(tools))
+				if len(tools) != 8 {
+					t.Fatalf("local-query advertised %d tools, want 8", len(tools))
 				}
 			}
 		}
@@ -363,6 +363,10 @@ func TestSingleWriterCommandsRoundTripThroughTheCLI(t *testing.T) {
 		{[]string{"health", "--json"}, `"code":"orphan_page"`},
 		{[]string{"recall", "--text", "Does the ACME protocol cover this?"}, "names ACME protocol"},
 		{[]string{"recall", "--text", "Trucking routes in Ohio."}, "Nothing relevant recalled"},
+		{[]string{"recall", "--text", "Does the ACME protocol cover this?"}, "[domain; updated 2026-07-01; review due; score"},
+		{[]string{"recall", "--text", "unprocessed note", "--min-score", "0.1"}, "; origin test; not integrated; score"},
+		{[]string{"impact", "page_acme", "--depth", "3"}, "## Possible downstream (depth <= 3): 0"},
+		{[]string{"impact", "pages/acme.md", "--json"}, `"direct_inbound":[]`},
 	} {
 		if code, out, errOut := run("", check.args...); code != 0 || !strings.Contains(out, check.want) {
 			t.Fatalf("%v: code=%d stdout=%q stderr=%q", check.args, code, out, errOut)
@@ -370,6 +374,12 @@ func TestSingleWriterCommandsRoundTripThroughTheCLI(t *testing.T) {
 	}
 	if code, out, _ := run("ACME protocol", "recall", "--json"); code != 0 || !strings.Contains(out, `"abstained":false`) {
 		t.Fatalf("recall from stdin: %d %q", code, out)
+	}
+	if code, out, _ := run("", "impact", "page_absent", "--json"); code != core.ExitValidation || !strings.Contains(out, `"code":"reference_not_found"`) {
+		t.Fatalf("impact of a missing page: %d %q", code, out)
+	}
+	if code, out, _ := run("", "impact", "--json"); code != core.ExitUsage || !strings.Contains(out, `"code":"reference_required"`) {
+		t.Fatalf("impact without a target: %d %q", code, out)
 	}
 	if code, out, _ := run("", "save", "--json"); code != core.ExitValidation || !strings.Contains(out, `"code":"git_required"`) {
 		t.Fatalf("save without Git should fail closed: %d %q", code, out)
@@ -1245,7 +1255,7 @@ func TestJSONFlagProducesErrorEnvelopeRegardlessOfPosition(t *testing.T) {
 
 func TestEveryCommandSupportsHelp(t *testing.T) {
 	for _, command := range []string{"init", "capture", "search", "read", "lint", "preflight", "preview", "commit", "transaction", "recover", "index", "recent", "version",
-		"save", "catalog", "recall", "due", "pending", "integrate", "health", "prune-expired"} {
+		"save", "catalog", "recall", "impact", "due", "pending", "integrate", "health", "prune-expired"} {
 		t.Run(command, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			code := Run(context.Background(), []string{command, "--help"}, strings.NewReader(""), &stdout, &stderr)

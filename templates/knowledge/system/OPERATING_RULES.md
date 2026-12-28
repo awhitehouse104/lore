@@ -118,6 +118,13 @@ This file is the authoritative shared policy for Lore knowledge repositories.
 - Run `lore prune-expired` to review pages past their `expires_after` date and
   `lore prune-expired --apply` to delete them, then `lore save`. It keeps a page
   that a surviving page still links to; repair that link or extend the date.
+- When a page is replaced rather than deleted, set `status: superseded` and
+  `superseded_by` to the ID of its successor.
+- When sources disagree and the evidence does not settle it, record the claims
+  in a `> [!conflict]` block instead of silently choosing one, and remove the
+  block once it is resolved.
+- When a source or page turns out to be wrong, run `lore impact` on it and
+  review the pages it lists.
 - Use this mode only when no other agent or machine writes to the repository.
 
 ## Tool boundaries

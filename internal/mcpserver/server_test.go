@@ -85,6 +85,7 @@ func TestModernProtocolListsAndCallsReadOnlyTools(t *testing.T) {
 		"lore_commit",
 		"lore_due",
 		"lore_health",
+		"lore_impact",
 		"lore_index_status",
 		"lore_lint",
 		"lore_page_references",
@@ -478,7 +479,7 @@ func TestLegacyInitializeAndToolList(t *testing.T) {
 	})
 	list := readJSONLine(t, reader)
 	tools := list["result"].(map[string]any)["tools"].([]any)
-	if len(tools) != 18 {
+	if len(tools) != 19 {
 		t.Fatalf("legacy tool list = %#v", list)
 	}
 }

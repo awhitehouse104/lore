@@ -61,6 +61,9 @@ type Page struct {
 	// ExpiresAfter is an optional ISO date on or after which the page is
 	// eligible for pruning.
 	ExpiresAfter TimestampString `yaml:"expires_after,omitempty"`
+	// SupersededBy optionally names the page ID that replaced a superseded
+	// page.
+	SupersededBy string `yaml:"superseded_by,omitempty"`
 }
 
 // TimestampString accepts both YAML string and timestamp scalars while
@@ -323,6 +326,16 @@ func ValidatePage(page *Page) []error {
 			errs = append(errs, fmt.Errorf("expires_after must be an ISO YYYY-MM-DD date"))
 		} else if createdErr == nil && expires.Before(created) {
 			errs = append(errs, fmt.Errorf("expires_after must not precede created"))
+		}
+	}
+	if page.SupersededBy != "" {
+		if err := ValidatePageID(page.SupersededBy); err != nil {
+			errs = append(errs, fmt.Errorf("superseded_by must be a page ID matching %s", pageIDPattern))
+		} else if page.SupersededBy == page.ID {
+			errs = append(errs, fmt.Errorf("superseded_by must not name the page itself"))
+		}
+		if page.Status != "superseded" {
+			errs = append(errs, fmt.Errorf("superseded_by requires status superseded"))
 		}
 	}
 	return errs

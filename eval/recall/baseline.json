@@ -1,0 +1,4537 @@
+{
+  "schema_version": 1,
+  "suite": "lore-recall-baseline",
+  "description": "Synthetic cue-driven recall cases with page and source labels, near-domain abstention probes, and a fixed held-out split.",
+  "pages": 32,
+  "sources": 45,
+  "configurations": [
+    {
+      "name": "v0.5",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 47,
+        "page_hit_at_3": 48,
+        "page_mrr": 0.7308,
+        "page_recall_at_3": 0.7385,
+        "page_recall_at_6": 0.7385,
+        "zero_page_misses": 15,
+        "source_precision": 0.7436,
+        "source_recall": 0.4655,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 16
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 49,
+        "page_hit_at_3": 50,
+        "page_mrr": 0.7708,
+        "page_recall_at_3": 0.7734,
+        "page_recall_at_6": 0.7734,
+        "zero_page_misses": 13,
+        "source_precision": 0.8571,
+        "source_recall": 0.4912,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 14
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 96,
+        "page_hit_at_3": 98,
+        "page_mrr": 0.7506,
+        "page_recall_at_3": 0.7558,
+        "page_recall_at_6": 0.7558,
+        "zero_page_misses": 28,
+        "source_precision": 0.7973,
+        "source_recall": 0.4783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 40,
+        "page_abstentions": 38,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "shipped",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 65,
+        "page_hit_at_3": 65,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.8684,
+        "source_recall": 0.5345,
+        "rank_1_lost": 0,
+        "rank_1_gained": 18,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.95,
+        "source_recall": 0.6228,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 126,
+        "page_hit_at_3": 127,
+        "page_mrr": 0.9806,
+        "page_recall_at_3": 0.9845,
+        "page_recall_at_6": 0.9845,
+        "zero_page_misses": 2,
+        "source_precision": 0.9103,
+        "source_recall": 0.5783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 30,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "v0.5+separate_lanes",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 48,
+        "page_hit_at_3": 48,
+        "page_mrr": 0.7385,
+        "page_recall_at_3": 0.7385,
+        "page_recall_at_6": 0.7385,
+        "zero_page_misses": 15,
+        "source_precision": 0.6481,
+        "source_recall": 0.569,
+        "rank_1_lost": 1,
+        "rank_1_gained": 2,
+        "negatives": 20,
+        "page_abstentions": 12,
+        "source_abstentions": 16
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 52,
+        "page_hit_at_3": 54,
+        "page_mrr": 0.8281,
+        "page_recall_at_3": 0.8359,
+        "page_recall_at_6": 0.8359,
+        "zero_page_misses": 9,
+        "source_precision": 0.8085,
+        "source_recall": 0.6316,
+        "rank_1_lost": 0,
+        "rank_1_gained": 3,
+        "negatives": 20,
+        "page_abstentions": 14,
+        "source_abstentions": 14
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 100,
+        "page_hit_at_3": 102,
+        "page_mrr": 0.7829,
+        "page_recall_at_3": 0.7868,
+        "page_recall_at_6": 0.7868,
+        "zero_page_misses": 24,
+        "source_precision": 0.7228,
+        "source_recall": 0.6,
+        "rank_1_lost": 1,
+        "rank_1_gained": 5,
+        "negatives": 40,
+        "page_abstentions": 26,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "v0.5+adaptive_gate",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 54,
+        "page_hit_at_3": 55,
+        "page_mrr": 0.8385,
+        "page_recall_at_3": 0.8462,
+        "page_recall_at_6": 0.8462,
+        "zero_page_misses": 9,
+        "source_precision": 0.7568,
+        "source_recall": 0.4483,
+        "rank_1_lost": 2,
+        "rank_1_gained": 9,
+        "negatives": 20,
+        "page_abstentions": 20,
+        "source_abstentions": 18
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 56,
+        "page_hit_at_3": 58,
+        "page_mrr": 0.888,
+        "page_recall_at_3": 0.8906,
+        "page_recall_at_6": 0.8906,
+        "zero_page_misses": 6,
+        "source_precision": 0.8929,
+        "source_recall": 0.4211,
+        "rank_1_lost": 1,
+        "rank_1_gained": 8,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 17
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 110,
+        "page_hit_at_3": 113,
+        "page_mrr": 0.863,
+        "page_recall_at_3": 0.8682,
+        "page_recall_at_6": 0.8682,
+        "zero_page_misses": 15,
+        "source_precision": 0.8154,
+        "source_recall": 0.4348,
+        "rank_1_lost": 3,
+        "rank_1_gained": 17,
+        "negatives": 40,
+        "page_abstentions": 38,
+        "source_abstentions": 35
+      }
+    },
+    {
+      "name": "v0.5+rare_metadata",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 55,
+        "page_hit_at_3": 57,
+        "page_mrr": 0.8615,
+        "page_recall_at_3": 0.8769,
+        "page_recall_at_6": 0.8769,
+        "zero_page_misses": 6,
+        "source_precision": 0.7436,
+        "source_recall": 0.4655,
+        "rank_1_lost": 0,
+        "rank_1_gained": 8,
+        "negatives": 20,
+        "page_abstentions": 15,
+        "source_abstentions": 16
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 54,
+        "page_hit_at_3": 56,
+        "page_mrr": 0.8568,
+        "page_recall_at_3": 0.8594,
+        "page_recall_at_6": 0.8594,
+        "zero_page_misses": 6,
+        "source_precision": 0.8571,
+        "source_recall": 0.4912,
+        "rank_1_lost": 0,
+        "rank_1_gained": 5,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 14
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 109,
+        "page_hit_at_3": 113,
+        "page_mrr": 0.8592,
+        "page_recall_at_3": 0.8682,
+        "page_recall_at_6": 0.8682,
+        "zero_page_misses": 12,
+        "source_precision": 0.7973,
+        "source_recall": 0.4783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 13,
+        "negatives": 40,
+        "page_abstentions": 33,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "v0.5+metadata_boost",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 47,
+        "page_hit_at_3": 48,
+        "page_mrr": 0.7308,
+        "page_recall_at_3": 0.7385,
+        "page_recall_at_6": 0.7385,
+        "zero_page_misses": 15,
+        "source_precision": 0.7436,
+        "source_recall": 0.4655,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 16
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 49,
+        "page_hit_at_3": 50,
+        "page_mrr": 0.7734,
+        "page_recall_at_3": 0.7734,
+        "page_recall_at_6": 0.7734,
+        "zero_page_misses": 13,
+        "source_precision": 0.8571,
+        "source_recall": 0.4912,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 14
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 96,
+        "page_hit_at_3": 98,
+        "page_mrr": 0.7519,
+        "page_recall_at_3": 0.7558,
+        "page_recall_at_6": 0.7558,
+        "zero_page_misses": 28,
+        "source_precision": 0.7973,
+        "source_recall": 0.4783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 40,
+        "page_abstentions": 38,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "v0.5+stemming",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 55,
+        "page_hit_at_3": 55,
+        "page_mrr": 0.8462,
+        "page_recall_at_3": 0.8462,
+        "page_recall_at_6": 0.8462,
+        "zero_page_misses": 9,
+        "source_precision": 0.68,
+        "source_recall": 0.5517,
+        "rank_1_lost": 1,
+        "rank_1_gained": 9,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 13
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 55,
+        "page_hit_at_3": 57,
+        "page_mrr": 0.8724,
+        "page_recall_at_3": 0.8828,
+        "page_recall_at_6": 0.8828,
+        "zero_page_misses": 7,
+        "source_precision": 0.8298,
+        "source_recall": 0.6404,
+        "rank_1_lost": 1,
+        "rank_1_gained": 7,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 16
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 110,
+        "page_hit_at_3": 112,
+        "page_mrr": 0.8592,
+        "page_recall_at_3": 0.8643,
+        "page_recall_at_6": 0.8643,
+        "zero_page_misses": 16,
+        "source_precision": 0.7526,
+        "source_recall": 0.5957,
+        "rank_1_lost": 2,
+        "rank_1_gained": 16,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 29
+      }
+    },
+    {
+      "name": "v0.5+fuzzy",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 48,
+        "page_hit_at_3": 50,
+        "page_mrr": 0.7538,
+        "page_recall_at_3": 0.7692,
+        "page_recall_at_6": 0.7692,
+        "zero_page_misses": 14,
+        "source_precision": 0.7692,
+        "source_recall": 0.4828,
+        "rank_1_lost": 1,
+        "rank_1_gained": 2,
+        "negatives": 20,
+        "page_abstentions": 20,
+        "source_abstentions": 15
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 50,
+        "page_hit_at_3": 51,
+        "page_mrr": 0.7865,
+        "page_recall_at_3": 0.7891,
+        "page_recall_at_6": 0.7891,
+        "zero_page_misses": 12,
+        "source_precision": 0.8824,
+        "source_recall": 0.5088,
+        "rank_1_lost": 2,
+        "rank_1_gained": 3,
+        "negatives": 20,
+        "page_abstentions": 20,
+        "source_abstentions": 15
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 98,
+        "page_hit_at_3": 101,
+        "page_mrr": 0.77,
+        "page_recall_at_3": 0.7791,
+        "page_recall_at_6": 0.7791,
+        "zero_page_misses": 26,
+        "source_precision": 0.8219,
+        "source_recall": 0.4957,
+        "rank_1_lost": 3,
+        "rank_1_gained": 5,
+        "negatives": 40,
+        "page_abstentions": 40,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "v0.5+acronyms",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 48,
+        "page_hit_at_3": 49,
+        "page_mrr": 0.7462,
+        "page_recall_at_3": 0.7538,
+        "page_recall_at_6": 0.7538,
+        "zero_page_misses": 14,
+        "source_precision": 0.7436,
+        "source_recall": 0.4655,
+        "rank_1_lost": 0,
+        "rank_1_gained": 1,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 16
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 49,
+        "page_hit_at_3": 50,
+        "page_mrr": 0.7708,
+        "page_recall_at_3": 0.7734,
+        "page_recall_at_6": 0.7734,
+        "zero_page_misses": 13,
+        "source_precision": 0.8824,
+        "source_recall": 0.4912,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 14
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 97,
+        "page_hit_at_3": 99,
+        "page_mrr": 0.7584,
+        "page_recall_at_3": 0.7636,
+        "page_recall_at_6": 0.7636,
+        "zero_page_misses": 27,
+        "source_precision": 0.8082,
+        "source_recall": 0.4783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 1,
+        "negatives": 40,
+        "page_abstentions": 38,
+        "source_abstentions": 30
+      }
+    },
+    {
+      "name": "v0.5+source_windows",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 47,
+        "page_hit_at_3": 48,
+        "page_mrr": 0.7308,
+        "page_recall_at_3": 0.7385,
+        "page_recall_at_6": 0.7385,
+        "zero_page_misses": 15,
+        "source_precision": 0.8788,
+        "source_recall": 0.4655,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 17
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 49,
+        "page_hit_at_3": 50,
+        "page_mrr": 0.7708,
+        "page_recall_at_3": 0.7734,
+        "page_recall_at_6": 0.7734,
+        "zero_page_misses": 13,
+        "source_precision": 0.9667,
+        "source_recall": 0.4737,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 15
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 96,
+        "page_hit_at_3": 98,
+        "page_mrr": 0.7506,
+        "page_recall_at_3": 0.7558,
+        "page_recall_at_6": 0.7558,
+        "zero_page_misses": 28,
+        "source_precision": 0.9206,
+        "source_recall": 0.4696,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 40,
+        "page_abstentions": 38,
+        "source_abstentions": 32
+      }
+    },
+    {
+      "name": "shipped-separate_lanes",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 64,
+        "page_hit_at_3": 65,
+        "page_mrr": 0.9923,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.8049,
+        "source_recall": 0.5345,
+        "rank_1_lost": 0,
+        "rank_1_gained": 17,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 19
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 60,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9505,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.95,
+        "source_recall": 0.6228,
+        "rank_1_lost": 0,
+        "rank_1_gained": 11,
+        "negatives": 20,
+        "page_abstentions": 17,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 124,
+        "page_hit_at_3": 127,
+        "page_mrr": 0.9716,
+        "page_recall_at_3": 0.9845,
+        "page_recall_at_6": 0.9845,
+        "zero_page_misses": 2,
+        "source_precision": 0.8765,
+        "source_recall": 0.5783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 28,
+        "negatives": 40,
+        "page_abstentions": 35,
+        "source_abstentions": 38
+      }
+    },
+    {
+      "name": "shipped-adaptive_gate",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 61,
+        "page_mrr": 0.9385,
+        "page_recall_at_3": 0.9385,
+        "page_recall_at_6": 0.9385,
+        "zero_page_misses": 4,
+        "source_precision": 0.8511,
+        "source_recall": 0.6552,
+        "rank_1_lost": 0,
+        "rank_1_gained": 14,
+        "negatives": 20,
+        "page_abstentions": 16,
+        "source_abstentions": 19
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 60,
+        "page_hit_at_3": 61,
+        "page_mrr": 0.9453,
+        "page_recall_at_3": 0.9453,
+        "page_recall_at_6": 0.9453,
+        "zero_page_misses": 3,
+        "source_precision": 0.9362,
+        "source_recall": 0.7281,
+        "rank_1_lost": 0,
+        "rank_1_gained": 11,
+        "negatives": 20,
+        "page_abstentions": 16,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 121,
+        "page_hit_at_3": 122,
+        "page_mrr": 0.9419,
+        "page_recall_at_3": 0.9419,
+        "page_recall_at_6": 0.9419,
+        "zero_page_misses": 7,
+        "source_precision": 0.8936,
+        "source_recall": 0.6913,
+        "rank_1_lost": 0,
+        "rank_1_gained": 25,
+        "negatives": 40,
+        "page_abstentions": 32,
+        "source_abstentions": 38
+      }
+    },
+    {
+      "name": "shipped+rare_metadata",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 65,
+        "page_hit_at_3": 65,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.8684,
+        "source_recall": 0.5345,
+        "rank_1_lost": 0,
+        "rank_1_gained": 18,
+        "negatives": 20,
+        "page_abstentions": 17,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.95,
+        "source_recall": 0.6228,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 17,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 126,
+        "page_hit_at_3": 127,
+        "page_mrr": 0.9806,
+        "page_recall_at_3": 0.9845,
+        "page_recall_at_6": 0.9845,
+        "zero_page_misses": 2,
+        "source_precision": 0.9103,
+        "source_recall": 0.5783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 30,
+        "negatives": 40,
+        "page_abstentions": 34,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "shipped+metadata_boost",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 65,
+        "page_hit_at_3": 65,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.8684,
+        "source_recall": 0.5345,
+        "rank_1_lost": 0,
+        "rank_1_gained": 18,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.95,
+        "source_recall": 0.6228,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 126,
+        "page_hit_at_3": 127,
+        "page_mrr": 0.9806,
+        "page_recall_at_3": 0.9845,
+        "page_recall_at_6": 0.9845,
+        "zero_page_misses": 2,
+        "source_precision": 0.9103,
+        "source_recall": 0.5783,
+        "rank_1_lost": 0,
+        "rank_1_gained": 30,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "shipped-stemming",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 60,
+        "page_hit_at_3": 60,
+        "page_mrr": 0.9231,
+        "page_recall_at_3": 0.9231,
+        "page_recall_at_6": 0.9231,
+        "zero_page_misses": 5,
+        "source_precision": 0.9677,
+        "source_recall": 0.4828,
+        "rank_1_lost": 0,
+        "rank_1_gained": 13,
+        "negatives": 20,
+        "page_abstentions": 20,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 60,
+        "page_hit_at_3": 61,
+        "page_mrr": 0.9453,
+        "page_recall_at_3": 0.9375,
+        "page_recall_at_6": 0.9375,
+        "zero_page_misses": 3,
+        "source_precision": 0.9643,
+        "source_recall": 0.4561,
+        "rank_1_lost": 0,
+        "rank_1_gained": 11,
+        "negatives": 20,
+        "page_abstentions": 20,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 120,
+        "page_hit_at_3": 121,
+        "page_mrr": 0.9341,
+        "page_recall_at_3": 0.9302,
+        "page_recall_at_6": 0.9302,
+        "zero_page_misses": 8,
+        "source_precision": 0.9661,
+        "source_recall": 0.4696,
+        "rank_1_lost": 0,
+        "rank_1_gained": 24,
+        "negatives": 40,
+        "page_abstentions": 40,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "shipped-fuzzy",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 64,
+        "page_hit_at_3": 64,
+        "page_mrr": 0.9846,
+        "page_recall_at_3": 0.9846,
+        "page_recall_at_6": 0.9846,
+        "zero_page_misses": 1,
+        "source_precision": 0.8611,
+        "source_recall": 0.5,
+        "rank_1_lost": 1,
+        "rank_1_gained": 18,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.9474,
+        "source_recall": 0.5877,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 125,
+        "page_hit_at_3": 126,
+        "page_mrr": 0.9729,
+        "page_recall_at_3": 0.9767,
+        "page_recall_at_6": 0.9767,
+        "zero_page_misses": 3,
+        "source_precision": 0.9054,
+        "source_recall": 0.5435,
+        "rank_1_lost": 1,
+        "rank_1_gained": 30,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "shipped-acronyms",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 62,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9538,
+        "page_recall_at_3": 0.9538,
+        "page_recall_at_6": 0.9538,
+        "zero_page_misses": 3,
+        "source_precision": 0.8684,
+        "source_recall": 0.5345,
+        "rank_1_lost": 0,
+        "rank_1_gained": 15,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 20
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.9474,
+        "source_recall": 0.5877,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 19
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 123,
+        "page_hit_at_3": 124,
+        "page_mrr": 0.9574,
+        "page_recall_at_3": 0.9612,
+        "page_recall_at_6": 0.9612,
+        "zero_page_misses": 5,
+        "source_precision": 0.9079,
+        "source_recall": 0.5609,
+        "rank_1_lost": 0,
+        "rank_1_gained": 27,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 39
+      }
+    },
+    {
+      "name": "shipped-source_windows",
+      "dev": {
+        "positives": 65,
+        "page_hit_at_1": 65,
+        "page_hit_at_3": 65,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.7609,
+        "source_recall": 0.569,
+        "rank_1_lost": 0,
+        "rank_1_gained": 18,
+        "negatives": 20,
+        "page_abstentions": 19,
+        "source_abstentions": 15
+      },
+      "held_out": {
+        "positives": 64,
+        "page_hit_at_1": 61,
+        "page_hit_at_3": 62,
+        "page_mrr": 0.9609,
+        "page_recall_at_3": 0.9688,
+        "page_recall_at_6": 0.9688,
+        "zero_page_misses": 2,
+        "source_precision": 0.8298,
+        "source_recall": 0.6404,
+        "rank_1_lost": 0,
+        "rank_1_gained": 12,
+        "negatives": 20,
+        "page_abstentions": 18,
+        "source_abstentions": 16
+      },
+      "overall": {
+        "positives": 129,
+        "page_hit_at_1": 126,
+        "page_hit_at_3": 127,
+        "page_mrr": 0.9806,
+        "page_recall_at_3": 0.9845,
+        "page_recall_at_6": 0.9845,
+        "zero_page_misses": 2,
+        "source_precision": 0.7957,
+        "source_recall": 0.6043,
+        "rank_1_lost": 0,
+        "rank_1_gained": 30,
+        "negatives": 40,
+        "page_abstentions": 37,
+        "source_abstentions": 31
+      }
+    }
+  ],
+  "categories": [
+    {
+      "category": "acronym",
+      "metrics": {
+        "positives": 10,
+        "page_hit_at_1": 9,
+        "page_hit_at_3": 9,
+        "page_mrr": 0.9,
+        "page_recall_at_3": 0.9,
+        "page_recall_at_6": 0.9,
+        "zero_page_misses": 1,
+        "source_precision": 1,
+        "source_recall": 0.2222,
+        "rank_1_lost": 0,
+        "rank_1_gained": 4,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "competing",
+      "metrics": {
+        "positives": 12,
+        "page_hit_at_1": 11,
+        "page_hit_at_3": 12,
+        "page_mrr": 0.9583,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.7273,
+        "source_recall": 0.5,
+        "rank_1_lost": 0,
+        "rank_1_gained": 4,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "direct",
+      "metrics": {
+        "positives": 15,
+        "page_hit_at_1": 15,
+        "page_hit_at_3": 15,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 1,
+        "source_recall": 0.1429,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "morphology",
+      "metrics": {
+        "positives": 18,
+        "page_hit_at_1": 17,
+        "page_hit_at_3": 17,
+        "page_mrr": 0.9444,
+        "page_recall_at_3": 0.9444,
+        "page_recall_at_6": 0.9444,
+        "zero_page_misses": 1,
+        "source_precision": 0.8571,
+        "source_recall": 0.3,
+        "rank_1_lost": 0,
+        "rank_1_gained": 7,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "natural",
+      "metrics": {
+        "positives": 54,
+        "page_hit_at_1": 54,
+        "page_hit_at_3": 54,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.9773,
+        "source_recall": 0.8077,
+        "rank_1_lost": 0,
+        "rank_1_gained": 11,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "near_domain",
+      "metrics": {
+        "positives": 0,
+        "page_hit_at_1": 0,
+        "page_hit_at_3": 0,
+        "page_mrr": 0,
+        "page_recall_at_3": 0,
+        "page_recall_at_6": 0,
+        "zero_page_misses": 0,
+        "source_precision": 0,
+        "source_recall": 0,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 20,
+        "page_abstentions": 17,
+        "source_abstentions": 20
+      }
+    },
+    {
+      "category": "neg_unrelated",
+      "metrics": {
+        "positives": 0,
+        "page_hit_at_1": 0,
+        "page_hit_at_3": 0,
+        "page_mrr": 0,
+        "page_recall_at_3": 0,
+        "page_recall_at_6": 0,
+        "zero_page_misses": 0,
+        "source_precision": 0,
+        "source_recall": 0,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 12,
+        "page_abstentions": 12,
+        "source_abstentions": 11
+      }
+    },
+    {
+      "category": "scattered",
+      "metrics": {
+        "positives": 0,
+        "page_hit_at_1": 0,
+        "page_hit_at_3": 0,
+        "page_mrr": 0,
+        "page_recall_at_3": 0,
+        "page_recall_at_6": 0,
+        "zero_page_misses": 0,
+        "source_precision": 0,
+        "source_recall": 0,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 8,
+        "page_abstentions": 8,
+        "source_abstentions": 8
+      }
+    },
+    {
+      "category": "typo",
+      "metrics": {
+        "positives": 12,
+        "page_hit_at_1": 12,
+        "page_hit_at_3": 12,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 1,
+        "source_recall": 0.5833,
+        "rank_1_lost": 0,
+        "rank_1_gained": 4,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    },
+    {
+      "category": "version",
+      "metrics": {
+        "positives": 8,
+        "page_hit_at_1": 8,
+        "page_hit_at_3": 8,
+        "page_mrr": 1,
+        "page_recall_at_3": 1,
+        "page_recall_at_6": 1,
+        "zero_page_misses": 0,
+        "source_precision": 0.6667,
+        "source_recall": 0.5,
+        "rank_1_lost": 0,
+        "rank_1_gained": 0,
+        "negatives": 0,
+        "page_abstentions": 0,
+        "source_abstentions": 0
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "direct_backup",
+      "category": "direct",
+      "split": "dev",
+      "cue": "Is our backup rotation still running?",
+      "relevant": [
+        "page_backup_rotation",
+        "src_01KD0000000000000Z00000KS8"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 15.55
+        },
+        {
+          "id": "page_sleep_log",
+          "score": 6.26
+        },
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 4.02
+        },
+        {
+          "id": "page_map",
+          "score": 3.26
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_acme",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "Vendors are racing to add ACME support to appliances.",
+      "relevant": [
+        "page_certificate_renewal"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_certificate_renewal",
+          "score": 13.18
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_gp",
+      "category": "direct",
+      "split": "dev",
+      "cue": "Someone asked about the Dynamics GP exit offer.",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 20.66
+        },
+        {
+          "id": "page_map",
+          "score": 5.04
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_sbir",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "New SBIR solicitation published today.",
+      "relevant": [
+        "page_seed_grants"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_seed_grants",
+          "score": 12.97
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_seedfund",
+      "category": "direct",
+      "split": "dev",
+      "cue": "America's Seed Fund announced new deadlines.",
+      "relevant": [
+        "page_seed_grants"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_seed_grants",
+          "score": 20.4
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_living",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "How do we describe living memory to newcomers?",
+      "relevant": [
+        "page_agent_memory"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 16.54
+        },
+        {
+          "id": "page_postmortems",
+          "score": 4.92
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_expiration",
+      "category": "direct",
+      "split": "dev",
+      "cue": "Page expiration came up in the support channel.",
+      "relevant": [
+        "page_expiring_pages"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 16.07
+        },
+        {
+          "id": "page_subtitles",
+          "score": 4.5
+        },
+        {
+          "id": "page_map",
+          "score": 4.32
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 3.95
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_levain",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "My levain smells of acetone.",
+      "relevant": [
+        "page_sourdough"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sourdough",
+          "score": 13.31
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_vlan",
+      "category": "direct",
+      "split": "dev",
+      "cue": "Does the VLAN plan allow a doorbell camera?",
+      "relevant": [
+        "page_home_network",
+        "src_01KD0000000000000Z00004Q87"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_home_network",
+          "score": 19.06
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_retainers",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "A prospect asked how our monthly retainers work.",
+      "relevant": [
+        "page_retainer_pricing",
+        "src_01KD0000000000000Z00006N3Z"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_retainer_pricing",
+          "score": 15.69
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006N3Z",
+          "score": 8.52
+        }
+      ]
+    },
+    {
+      "id": "direct_keymap",
+      "category": "direct",
+      "split": "dev",
+      "cue": "Where is the keymap documented?",
+      "relevant": [
+        "page_keyboard_firmware"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 13.41
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_annotation",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "Annotation quality is slipping again.",
+      "relevant": [
+        "page_labeling_workflow",
+        "src_01KD0000000000000Z0000401T"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_labeling_workflow",
+          "score": 13.49
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_captioning",
+      "category": "direct",
+      "split": "dev",
+      "cue": "We need captioning for the keynote.",
+      "relevant": [
+        "page_subtitles",
+        "src_01KD0000000000000Z00007M1V"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_subtitles",
+          "score": 14.6
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_waxing",
+      "category": "direct",
+      "split": "held_out",
+      "cue": "Is chain waxing worth the trouble?",
+      "relevant": [
+        "page_drivetrain",
+        "src_01KD0000000000000Z000065N1"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_drivetrain",
+          "score": 17.88
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "direct_blameless",
+      "category": "direct",
+      "split": "dev",
+      "cue": "They want a blameless review after yesterday's outage.",
+      "relevant": [
+        "page_postmortems"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_postmortems",
+          "score": 15.52
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_restore",
+      "category": "natural",
+      "split": "dev",
+      "cue": "How long does it take to restore a snapshot onto a spare host?",
+      "relevant": [
+        "page_backup_rotation",
+        "src_01KD0000000000000Z00000KS8"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 14.9
+        },
+        {
+          "id": "page_orbit_v24",
+          "score": 7.18
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000KS8",
+          "score": 10.48
+        }
+      ]
+    },
+    {
+      "id": "natural_offsite_alarm",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "What happens if the weekly copy to the second provider goes missing?",
+      "relevant": [
+        "page_backup_rotation",
+        "src_01KD0000000000000Z00000KS8"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 11.51
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000KS8",
+          "score": 16.36
+        }
+      ]
+    },
+    {
+      "id": "natural_printer_cert",
+      "category": "natural",
+      "split": "dev",
+      "cue": "The label printer cannot request TLS certificates on its own.",
+      "relevant": [
+        "page_certificate_renewal",
+        "src_01KD0000000000000Z00000VGQ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_certificate_renewal",
+          "score": 12.11
+        },
+        {
+          "id": "page_map",
+          "score": 4.71
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_47",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Browsers will only accept certificates with a maximum lifetime of 47 days.",
+      "relevant": [
+        "page_certificate_renewal",
+        "src_01KD0000000000000Z00000VGQ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_certificate_renewal",
+          "score": 18.76
+        },
+        {
+          "id": "page_map",
+          "score": 3.69
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000VGQ",
+          "score": 11.69
+        }
+      ]
+    },
+    {
+      "id": "natural_gp_history",
+      "category": "natural",
+      "split": "dev",
+      "cue": "A distributor worries about losing historical transactions when changing accounting systems.",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 12.86
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001386",
+          "score": 10.27
+        }
+      ]
+    },
+    {
+      "id": "natural_gp_customizations",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "We could sell an assessment that inventories customizations before the ledger import.",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 15.88
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001386",
+          "score": 11.75
+        }
+      ]
+    },
+    {
+      "id": "natural_pi",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Must the principal investigator be employed by the company?",
+      "relevant": [
+        "page_seed_grants",
+        "src_01KD0000000000000Z00001AZN"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_seed_grants",
+          "score": 11.89
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001AZN",
+          "score": 12.85
+        }
+      ]
+    },
+    {
+      "id": "natural_uncertainty",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Reviewers declined it because no technical uncertainty was named.",
+      "relevant": [
+        "page_seed_grants",
+        "src_01KD0000000000000Z00001AZN"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_seed_grants",
+          "score": 8.42
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001AZN",
+          "score": 10.27
+        }
+      ]
+    },
+    {
+      "id": "natural_transcripts",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Replaying raw transcripts does not scale for agents that run for weeks.",
+      "relevant": [
+        "page_agent_memory",
+        "src_01KD0000000000000Z00001JQ4"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 9.15
+        },
+        {
+          "id": "page_map",
+          "score": 3.97
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001JQ4",
+          "score": 13.56
+        }
+      ]
+    },
+    {
+      "id": "natural_dates",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Do readers do better when dates are shown beside recalled claims?",
+      "relevant": [
+        "page_agent_memory",
+        "src_01KD0000000000000Z00001JQ4"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 11.27
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001JQ4",
+          "score": 9.58
+        }
+      ]
+    },
+    {
+      "id": "natural_price_lists",
+      "category": "natural",
+      "split": "dev",
+      "cue": "What do we do with price lists nobody trusts any more?",
+      "relevant": [
+        "page_expiring_pages",
+        "src_01KD0000000000000Z00001TEK"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 4.07
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001TEK",
+          "score": 6.14
+        }
+      ]
+    },
+    {
+      "id": "natural_dry_run",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Does pruning delete anything by default or is it a dry run?",
+      "relevant": [
+        "page_expiring_pages"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 11.2
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_nested",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Which model kept every argument in nested tool calls?",
+      "relevant": [
+        "page_heron_63",
+        "src_01KD0000000000000Z000029XH",
+        "src_01KD0000000000000Z00002262"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_63",
+          "score": 17.51
+        },
+        {
+          "id": "page_heron_61",
+          "score": 10.56
+        },
+        {
+          "id": "page_map",
+          "score": 3.95
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 8.2
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 8.19
+        }
+      ]
+    },
+    {
+      "id": "natural_summaries",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Which model is acceptable for summaries of meeting notes?",
+      "relevant": [
+        "page_heron_61",
+        "src_01KD0000000000000Z00002262"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_61",
+          "score": 9
+        },
+        {
+          "id": "page_heron_63",
+          "score": 5.17
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 4.45
+        }
+      ]
+    },
+    {
+      "id": "natural_drain",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Do we have to drain the queue and stop workers before upgrading?",
+      "relevant": [
+        "page_orbit_v24",
+        "src_01KD0000000000000Z00002HN0"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v24",
+          "score": 16.19
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 6.92
+        },
+        {
+          "id": "page_map",
+          "score": 5.46
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002HN0",
+          "score": 12.06
+        }
+      ]
+    },
+    {
+      "id": "natural_webhook",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "A receiver still verifies the legacy webhook signature.",
+      "relevant": [
+        "page_orbit_v25",
+        "src_01KD0000000000000Z00002SCF"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v25",
+          "score": 19.92
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002SCF",
+          "score": 20.4
+        }
+      ]
+    },
+    {
+      "id": "natural_rail",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Is rail preferred for conferences under five hours away?",
+      "relevant": [
+        "page_travel_budget_2026",
+        "src_01KD0000000000000Z0000313Y"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2026",
+          "score": 15.89
+        },
+        {
+          "id": "page_map",
+          "score": 3.32
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z0000313Y",
+          "score": 9.42
+        }
+      ]
+    },
+    {
+      "id": "natural_hotel",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "What is the cap on hotel nights?",
+      "relevant": [
+        "page_travel_budget_2027",
+        "src_01KD0000000000000Z000038VD"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2027",
+          "score": 5.73
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_grey",
+      "category": "natural",
+      "split": "dev",
+      "cue": "There is a grey liquid layer on top of the starter.",
+      "relevant": [
+        "page_sourdough",
+        "src_01KD0000000000000Z00003GJW"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sourdough",
+          "score": 12.75
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00003GJW",
+          "score": 13.18
+        }
+      ]
+    },
+    {
+      "id": "natural_fridge",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "How often should a refrigerated starter get a feeding?",
+      "relevant": [
+        "page_sourdough",
+        "src_01KD0000000000000Z00003GJW"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sourdough",
+          "score": 10.13
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00003GJW",
+          "score": 11.55
+        }
+      ]
+    },
+    {
+      "id": "natural_order_report",
+      "category": "natural",
+      "split": "dev",
+      "cue": "The order report takes fourteen seconds and the planner has stale statistics.",
+      "relevant": [
+        "page_query_tuning",
+        "src_01KD0000000000000Z00003RAB"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_query_tuning",
+          "score": 19.12
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00003RAB",
+          "score": 8.73
+        },
+        {
+          "id": "src_01KD0000000000000Z000074JX",
+          "score": 4.33
+        }
+      ]
+    },
+    {
+      "id": "natural_unused_index",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Should we drop an index that had no scans in a month?",
+      "relevant": [
+        "page_query_tuning",
+        "src_01KD0000000000000Z00003RAB"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_query_tuning",
+          "score": 11.92
+        },
+        {
+          "id": "page_reading_queue",
+          "score": 4.59
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00003RAB",
+          "score": 9.48
+        }
+      ]
+    },
+    {
+      "id": "natural_agreement",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Agreement between annotators was low because the guideline was ambiguous.",
+      "relevant": [
+        "page_labeling_workflow",
+        "src_01KD0000000000000Z0000401T"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_labeling_workflow",
+          "score": 13.36
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_leak",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "A test item leaked into the training split.",
+      "relevant": [
+        "page_labeling_workflow",
+        "src_01KD0000000000000Z0000401T"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_labeling_workflow",
+          "score": 13.44
+        },
+        {
+          "id": "page_map",
+          "score": 3.37
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z0000401T",
+          "score": 11.56
+        }
+      ]
+    },
+    {
+      "id": "natural_first_response",
+      "category": "natural",
+      "split": "dev",
+      "cue": "How quickly is a first response due on a code change?",
+      "relevant": [
+        "page_review_etiquette",
+        "src_01KD0000000000000Z000047S9"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_review_etiquette",
+          "score": 15.4
+        },
+        {
+          "id": "page_map",
+          "score": 3.21
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000047S9",
+          "score": 10.01
+        }
+      ]
+    },
+    {
+      "id": "natural_merge",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Who should merge, the author or the reviewer?",
+      "relevant": [
+        "page_review_etiquette",
+        "src_01KD0000000000000Z000047S9"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_review_etiquette",
+          "score": 8.41
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_reminder",
+      "category": "natural",
+      "split": "dev",
+      "cue": "When do we send a polite reminder about a late invoice?",
+      "relevant": [
+        "page_invoicing",
+        "src_01KD0000000000000Z00004FGR"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_invoicing",
+          "score": 14.36
+        },
+        {
+          "id": "page_map",
+          "score": 3.5
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004FGR",
+          "score": 9.16
+        }
+      ]
+    },
+    {
+      "id": "natural_deposit",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Do we collect a deposit before fixed-price work?",
+      "relevant": [
+        "page_invoicing",
+        "src_01KD0000000000000Z00004FGR"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_invoicing",
+          "score": 10.32
+        },
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 4.49
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004FGR",
+          "score": 6.86
+        }
+      ]
+    },
+    {
+      "id": "natural_cameras",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Can the cameras reach the internet from the appliance segment?",
+      "relevant": [
+        "page_home_network",
+        "src_01KD0000000000000Z00004Q87"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_home_network",
+          "score": 19.47
+        },
+        {
+          "id": "page_map",
+          "score": 3.34
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004Q87",
+          "score": 10.45
+        }
+      ]
+    },
+    {
+      "id": "natural_attic",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Does the access point in the attic cover the garden?",
+      "relevant": [
+        "page_home_network",
+        "src_01KD0000000000000Z00004Q87"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_home_network",
+          "score": 15.29
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004Q87",
+          "score": 8.98
+        }
+      ]
+    },
+    {
+      "id": "natural_payback",
+      "category": "natural",
+      "split": "dev",
+      "cue": "What payback should we expect at the current electricity tariff?",
+      "relevant": [
+        "page_solar_battery",
+        "src_01KD0000000000000Z00004YZP"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_solar_battery",
+          "score": 9.28
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_reserve",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "How much reserve did the installer recommend keeping for outages?",
+      "relevant": [
+        "page_solar_battery",
+        "src_01KD0000000000000Z00004YZP"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_solar_battery",
+          "score": 12.26
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004YZP",
+          "score": 12.13
+        }
+      ]
+    },
+    {
+      "id": "natural_basil",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Why did the herbs rot when they shared a valve with tomatoes?",
+      "relevant": [
+        "page_raised_beds",
+        "src_01KD0000000000000Z000056Q5"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_raised_beds",
+          "score": 16.66
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000056Q5",
+          "score": 14.47
+        }
+      ]
+    },
+    {
+      "id": "natural_probe",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Will the moisture probe skip watering after rain?",
+      "relevant": [
+        "page_raised_beds",
+        "src_01KD0000000000000Z000056Q5"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_raised_beds",
+          "score": 13.35
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000056Q5",
+          "score": 8.92
+        }
+      ]
+    },
+    {
+      "id": "natural_prod_creds",
+      "category": "natural",
+      "split": "dev",
+      "cue": "May an external freelancer receive production credentials?",
+      "relevant": [
+        "page_contractor_onboarding",
+        "src_01KD0000000000000Z00005EEM"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_contractor_onboarding",
+          "score": 12.59
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00005EEM",
+          "score": 17.89
+        }
+      ]
+    },
+    {
+      "id": "natural_offboard",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "What is the offboarding list when a contractor leaves?",
+      "relevant": [
+        "page_contractor_onboarding"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_contractor_onboarding",
+          "score": 9.29
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_actions",
+      "category": "natural",
+      "split": "dev",
+      "cue": "How many follow-up actions should an incident write-up contain?",
+      "relevant": [
+        "page_postmortems",
+        "src_01KD0000000000000Z00005P63"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_postmortems",
+          "score": 11.8
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00005P63",
+          "score": 13.37
+        }
+      ]
+    },
+    {
+      "id": "natural_timeline",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Write down the timeline and contributing causes while memories are fresh.",
+      "relevant": [
+        "page_postmortems",
+        "src_01KD0000000000000Z00005P63"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_postmortems",
+          "score": 18.58
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_loudness",
+      "category": "natural",
+      "split": "dev",
+      "cue": "What loudness should an episode be levelled to?",
+      "relevant": [
+        "page_podcast",
+        "src_01KD0000000000000Z00005XXJ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_podcast",
+          "score": 9.86
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00005XXJ",
+          "score": 11.55
+        }
+      ]
+    },
+    {
+      "id": "natural_guest_track",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "The guest forgot the local recording and the raw track is unusable.",
+      "relevant": [
+        "page_podcast",
+        "src_01KD0000000000000Z00005XXJ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_podcast",
+          "score": 14.81
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00005XXJ",
+          "score": 17.89
+        }
+      ]
+    },
+    {
+      "id": "natural_elongation",
+      "category": "natural",
+      "split": "dev",
+      "cue": "At what elongation is a chain due for replacement?",
+      "relevant": [
+        "page_drivetrain",
+        "src_01KD0000000000000Z000065N1"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_drivetrain",
+          "score": 10.88
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_wake",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Would a fixed wake time shorten the minutes needed to fall asleep?",
+      "relevant": [
+        "page_sleep_log",
+        "src_01KD0000000000000Z00006DCG"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sleep_log",
+          "score": 18.25
+        },
+        {
+          "id": "page_map",
+          "score": 3.63
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006DCG",
+          "score": 13.47
+        }
+      ]
+    },
+    {
+      "id": "natural_magnesium",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Is magnesium any help at night?",
+      "relevant": [
+        "page_sleep_log",
+        "src_01KD0000000000000Z00006DCG"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sleep_log",
+          "score": 8.46
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_rollover",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "A client wants unused hours to roll over into the next month.",
+      "relevant": [
+        "page_retainer_pricing",
+        "src_01KD0000000000000Z00006N3Z"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_retainer_pricing",
+          "score": 12.35
+        },
+        {
+          "id": "page_map",
+          "score": 4.78
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006N3Z",
+          "score": 12.36
+        }
+      ]
+    },
+    {
+      "id": "natural_tapping",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Accidental shortcuts appear when typing quickly with home row modifiers.",
+      "relevant": [
+        "page_keyboard_firmware",
+        "src_01KD0000000000000Z00006WVE"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 17.02
+        },
+        {
+          "id": "page_map",
+          "score": 3.15
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006WVE",
+          "score": 17.12
+        }
+      ]
+    },
+    {
+      "id": "natural_flash",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Can both halves be flashed together?",
+      "relevant": [
+        "page_keyboard_firmware",
+        "src_01KD0000000000000Z00006WVE"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 7.95
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006WVE",
+          "score": 9.58
+        }
+      ]
+    },
+    {
+      "id": "natural_binaries",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Why did we choose static binaries for backend services?",
+      "relevant": [
+        "page_service_language",
+        "src_01KD0000000000000Z000074JX"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_service_language",
+          "score": 12.83
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000074JX",
+          "score": 13.69
+        }
+      ]
+    },
+    {
+      "id": "natural_goroutine",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Another goroutine leak was found in review.",
+      "relevant": [
+        "page_service_language",
+        "src_01KD0000000000000Z000074JX"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_service_language",
+          "score": 7.82
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_vendor_terms",
+      "category": "natural",
+      "split": "dev",
+      "cue": "A vendor changed its terms and may now train on our inputs.",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 13.2
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00007CAC",
+          "score": 12.6
+        }
+      ]
+    },
+    {
+      "id": "natural_signoff",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Does a person sign off on machine drafted deliverables?",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 15.43
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00007CAC",
+          "score": 5.33
+        }
+      ]
+    },
+    {
+      "id": "natural_glossary",
+      "category": "natural",
+      "split": "dev",
+      "cue": "Product names keep getting mangled by machine translation.",
+      "relevant": [
+        "page_subtitles",
+        "src_01KD0000000000000Z00007M1V"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_subtitles",
+          "score": 11.73
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00007M1V",
+          "score": 14.41
+        }
+      ]
+    },
+    {
+      "id": "natural_reading_speed",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "What reading speed in characters per second is acceptable?",
+      "relevant": [
+        "page_subtitles",
+        "src_01KD0000000000000Z00007M1V"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_subtitles",
+          "score": 13.56
+        },
+        {
+          "id": "page_heron_61",
+          "score": 7.29
+        },
+        {
+          "id": "page_map",
+          "score": 3.81
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00007M1V",
+          "score": 8.54
+        }
+      ]
+    },
+    {
+      "id": "natural_queue_cap",
+      "category": "natural",
+      "split": "dev",
+      "cue": "My saved articles keep piling up; should there be a cap?",
+      "relevant": [
+        "page_reading_queue",
+        "src_01KD0000000000000Z00007VSA"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_reading_queue",
+          "score": 5.62
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "natural_skim",
+      "category": "natural",
+      "split": "held_out",
+      "cue": "Is a fifteen minute skim enough to discard papers?",
+      "relevant": [
+        "page_reading_queue",
+        "src_01KD0000000000000Z00007VSA"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_reading_queue",
+          "score": 11.02
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00007VSA",
+          "score": 16.99
+        }
+      ]
+    },
+    {
+      "id": "morph_consolidating",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Tips for consolidating memories?",
+      "relevant": [
+        "page_agent_memory"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 5.34
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_consolidated",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Which pages were consolidated by the agents?",
+      "relevant": [
+        "page_agent_memory",
+        "src_01KD0000000000000Z00001JQ4"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 8.7
+        },
+        {
+          "id": "page_map",
+          "score": 4.51
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001JQ4",
+          "score": 7.87
+        }
+      ]
+    },
+    {
+      "id": "morph_expiring",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "This watchlist expires soon, can it be prunable?",
+      "relevant": [
+        "page_expiring_pages"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 4.87
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_expired",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Declaring when volatile content expired.",
+      "relevant": [
+        "page_expiring_pages",
+        "src_01KD0000000000000Z00001TEK"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 11.18
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_migrating",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Customers migrating off GP need planning.",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 8
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_renewing",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Renewing certificate files by hand.",
+      "relevant": [
+        "page_certificate_renewal",
+        "src_01KD0000000000000Z00000VGQ"
+      ],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "morph_replicating",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Replicating snapshot archives between regions.",
+      "relevant": [
+        "page_backup_rotation"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 10.96
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000KS8",
+          "score": 7.39
+        }
+      ]
+    },
+    {
+      "id": "morph_indexing",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Indexing made the reports quicker but writing slower.",
+      "relevant": [
+        "page_query_tuning",
+        "src_01KD0000000000000Z00003RAB"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_query_tuning",
+          "score": 8.56
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00003RAB",
+          "score": 7.46
+        }
+      ]
+    },
+    {
+      "id": "morph_annotators",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "One annotator adjudicated each disagreement.",
+      "relevant": [
+        "page_labeling_workflow",
+        "src_01KD0000000000000Z0000401T"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_labeling_workflow",
+          "score": 9.13
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_invoiced",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "We invoiced late and the reminders were forgotten.",
+      "relevant": [
+        "page_invoicing",
+        "src_01KD0000000000000Z00004FGR"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_invoicing",
+          "score": 9.18
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00004FGR",
+          "score": 7.79
+        }
+      ]
+    },
+    {
+      "id": "morph_irrigating",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Timers for irrigating herb beds.",
+      "relevant": [
+        "page_raised_beds",
+        "src_01KD0000000000000Z000056Q5"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_raised_beds",
+          "score": 7.41
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_waxed",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "I waxed both chains and rotated them.",
+      "relevant": [
+        "page_drivetrain",
+        "src_01KD0000000000000Z000065N1"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_drivetrain",
+          "score": 6.25
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_translating",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Translating captions for social clip publishing.",
+      "relevant": [
+        "page_subtitles",
+        "src_01KD0000000000000Z00007M1V"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_subtitles",
+          "score": 14.05
+        },
+        {
+          "id": "page_podcast",
+          "score": 5.45
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_upgrading",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Upgraded a worker without draining.",
+      "relevant": [
+        "page_orbit_v25",
+        "page_orbit_v24",
+        "src_01KD0000000000000Z00002SCF",
+        "src_01KD0000000000000Z00002HN0"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v24",
+          "score": 9.31
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 8.65
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002HN0",
+          "score": 8.49
+        }
+      ]
+    },
+    {
+      "id": "morph_priced",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Pricing by tiers instead of hourly outcomes.",
+      "relevant": [
+        "page_retainer_pricing",
+        "src_01KD0000000000000Z00006N3Z"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_retainer_pricing",
+          "score": 12.07
+        },
+        {
+          "id": "page_map",
+          "score": 3.26
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_evaluating",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Evaluations of nested tool calling.",
+      "relevant": [
+        "page_heron_63",
+        "page_heron_61",
+        "src_01KD0000000000000Z000029XH",
+        "src_01KD0000000000000Z00002262"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_61",
+          "score": 9.81
+        },
+        {
+          "id": "page_heron_63",
+          "score": 9.81
+        },
+        {
+          "id": "page_map",
+          "score": 3.38
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 5.86
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 5.85
+        }
+      ]
+    },
+    {
+      "id": "morph_flashing",
+      "category": "morphology",
+      "split": "dev",
+      "cue": "Flashed one half of the split keyboards.",
+      "relevant": [
+        "page_keyboard_firmware",
+        "src_01KD0000000000000Z00006WVE"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 11.84
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "morph_disclosing",
+      "category": "morphology",
+      "split": "held_out",
+      "cue": "Disclosing machine drafts to a client in contracts.",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 11.62
+        },
+        {
+          "id": "page_invoicing",
+          "score": 4.11
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "typo_snapshto",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Encryptd snapshots need a restore drill.",
+      "relevant": [
+        "page_backup_rotation",
+        "src_01KD0000000000000Z00000KS8"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 12.03
+        },
+        {
+          "id": "page_orbit_v24",
+          "score": 3.96
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000KS8",
+          "score": 8.29
+        }
+      ]
+    },
+    {
+      "id": "typo_certifcate",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Shorter certifcate lifetimes break manual steps.",
+      "relevant": [
+        "page_certificate_renewal",
+        "src_01KD0000000000000Z00000VGQ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_certificate_renewal",
+          "score": 12.34
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00000VGQ",
+          "score": 8.76
+        }
+      ]
+    },
+    {
+      "id": "typo_consolidaton",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Memory consolidaton for agents.",
+      "relevant": [
+        "page_agent_memory",
+        "src_01KD0000000000000Z00001JQ4"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_agent_memory",
+          "score": 8.2
+        },
+        {
+          "id": "page_ai_disclosure",
+          "score": 5.09
+        },
+        {
+          "id": "page_map",
+          "score": 3.38
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "typo_statistcs",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Refreshing statistcs helped the planner.",
+      "relevant": [
+        "page_query_tuning",
+        "src_01KD0000000000000Z00003RAB"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_query_tuning",
+          "score": 8.42
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "typo_modifers",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Tuning home row modifers.",
+      "relevant": [
+        "page_keyboard_firmware",
+        "src_01KD0000000000000Z00006WVE"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 8.88
+        },
+        {
+          "id": "page_map",
+          "score": 4.17
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006WVE",
+          "score": 9.07
+        }
+      ]
+    },
+    {
+      "id": "typo_magnesuim",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Did magnesuim shorten the time to fall asleep?",
+      "relevant": [
+        "page_sleep_log",
+        "src_01KD0000000000000Z00006DCG"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_sleep_log",
+          "score": 12.33
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006DCG",
+          "score": 8.01
+        }
+      ]
+    },
+    {
+      "id": "typo_retaner",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Retaner tiers for advisory clients.",
+      "relevant": [
+        "page_retainer_pricing",
+        "src_01KD0000000000000Z00006N3Z"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_retainer_pricing",
+          "score": 9.71
+        },
+        {
+          "id": "page_map",
+          "score": 3.13
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00006N3Z",
+          "score": 13.1
+        }
+      ]
+    },
+    {
+      "id": "typo_postmortm",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Postmortm follow-up owners.",
+      "relevant": [
+        "page_postmortems",
+        "src_01KD0000000000000Z00005P63"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_postmortems",
+          "score": 7.82
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "typo_irrigaton",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Irrigaton valve for tomatoes.",
+      "relevant": [
+        "page_raised_beds",
+        "src_01KD0000000000000Z000056Q5"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_raised_beds",
+          "score": 8.83
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "typo_assesment",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Fixed-price readiness assesment for distributors.",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 12.03
+        },
+        {
+          "id": "page_invoicing",
+          "score": 3.47
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001386",
+          "score": 8.39
+        }
+      ]
+    },
+    {
+      "id": "typo_elongaton",
+      "category": "typo",
+      "split": "dev",
+      "cue": "Measure chain elongaton.",
+      "relevant": [
+        "page_drivetrain",
+        "src_01KD0000000000000Z000065N1"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_drivetrain",
+          "score": 6.7
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000065N1",
+          "score": 4.73
+        }
+      ]
+    },
+    {
+      "id": "typo_transcrpt",
+      "category": "typo",
+      "split": "held_out",
+      "cue": "Publish the episode with a transcrpt.",
+      "relevant": [
+        "page_podcast",
+        "src_01KD0000000000000Z00005XXJ"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_podcast",
+          "score": 9.59
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "version_heron63",
+      "category": "version",
+      "split": "dev",
+      "cue": "Heron 6.3 input price per million tokens",
+      "relevant": [
+        "page_heron_63",
+        "src_01KD0000000000000Z000029XH"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_63",
+          "score": 24.57
+        },
+        {
+          "id": "page_heron_61",
+          "score": 14.57
+        },
+        {
+          "id": "page_map",
+          "score": 7.14
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 15.51
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 15.51
+        }
+      ]
+    },
+    {
+      "id": "version_heron61",
+      "category": "version",
+      "split": "held_out",
+      "cue": "Heron 6.1 extraction score",
+      "relevant": [
+        "page_heron_61",
+        "src_01KD0000000000000Z00002262"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_61",
+          "score": 17.74
+        },
+        {
+          "id": "page_heron_63",
+          "score": 8.57
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 8.74
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 8.74
+        }
+      ]
+    },
+    {
+      "id": "version_orbit24",
+      "category": "version",
+      "split": "dev",
+      "cue": "Notes on Orbit v2.4 for the spare host",
+      "relevant": [
+        "page_orbit_v24",
+        "src_01KD0000000000000Z00002HN0"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v24",
+          "score": 13.16
+        },
+        {
+          "id": "page_backup_rotation",
+          "score": 6.21
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 4.01
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002HN0",
+          "score": 5.84
+        }
+      ]
+    },
+    {
+      "id": "version_orbit25",
+      "category": "version",
+      "split": "held_out",
+      "cue": "Planning the Orbit v2.5 rollout",
+      "relevant": [
+        "page_orbit_v25",
+        "src_01KD0000000000000Z00002SCF"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v25",
+          "score": 13.16
+        },
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 4.08
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "version_2026",
+      "category": "version",
+      "split": "dev",
+      "cue": "What is the 2026 travel ceiling?",
+      "relevant": [
+        "page_travel_budget_2026",
+        "src_01KD0000000000000Z0000313Y"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2026",
+          "score": 6.27
+        },
+        {
+          "id": "page_travel_budget_2027",
+          "score": 6.2
+        },
+        {
+          "id": "page_map",
+          "score": 3.4
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z0000313Y",
+          "score": 9.17
+        }
+      ]
+    },
+    {
+      "id": "version_2027",
+      "category": "version",
+      "split": "held_out",
+      "cue": "What is the 2027 travel ceiling?",
+      "relevant": [
+        "page_travel_budget_2027",
+        "src_01KD0000000000000Z000038VD"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2027",
+          "score": 10
+        },
+        {
+          "id": "page_travel_budget_2026",
+          "score": 6.24
+        },
+        {
+          "id": "page_agent_memory",
+          "score": 5.21
+        },
+        {
+          "id": "page_map",
+          "score": 5.13
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "version_conf_2027",
+      "category": "version",
+      "split": "dev",
+      "cue": "Which conference is approved for 2027?",
+      "relevant": [
+        "page_travel_budget_2027",
+        "src_01KD0000000000000Z000038VD"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2027",
+          "score": 9.89
+        },
+        {
+          "id": "page_travel_budget_2026",
+          "score": 5.45
+        },
+        {
+          "id": "page_map",
+          "score": 3.07
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "version_conf_2026",
+      "category": "version",
+      "split": "held_out",
+      "cue": "Which conferences are approved for 2026?",
+      "relevant": [
+        "page_travel_budget_2026",
+        "src_01KD0000000000000Z0000313Y"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2026",
+          "score": 6.17
+        },
+        {
+          "id": "page_travel_budget_2027",
+          "score": 5.4
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_gp_bc",
+      "category": "acronym",
+      "split": "dev",
+      "cue": "GP to BC wedge status",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_dynamics_gp_exit",
+          "score": 13.73
+        },
+        {
+          "id": "page_map",
+          "score": 3.28
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_bc",
+      "category": "acronym",
+      "split": "held_out",
+      "cue": "Reseller quote for a BC project",
+      "relevant": [
+        "page_dynamics_gp_exit",
+        "src_01KD0000000000000Z00001386"
+      ],
+      "page_rank": 0,
+      "pages": [],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001386",
+          "score": 9.18
+        }
+      ]
+    },
+    {
+      "id": "acronym_ai",
+      "category": "acronym",
+      "split": "dev",
+      "cue": "AI clause in the contract",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 6.86
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_ai_data",
+      "category": "acronym",
+      "split": "held_out",
+      "cue": "Can client data go into AI tools?",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 12.62
+        },
+        {
+          "id": "page_map",
+          "score": 5.08
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_ml",
+      "category": "acronym",
+      "split": "dev",
+      "cue": "ML experiments and the frozen split",
+      "relevant": [
+        "page_labeling_workflow",
+        "src_01KD0000000000000Z0000401T"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_labeling_workflow",
+          "score": 9.43
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_db",
+      "category": "acronym",
+      "split": "held_out",
+      "cue": "DB server memory limits",
+      "relevant": [
+        "page_query_tuning"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_query_tuning",
+          "score": 7.96
+        },
+        {
+          "id": "page_postmortems",
+          "score": 4.24
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_pr",
+      "category": "acronym",
+      "split": "dev",
+      "cue": "PR is too large, 900 lines",
+      "relevant": [
+        "page_review_etiquette",
+        "src_01KD0000000000000Z000047S9"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_review_etiquette",
+          "score": 6.19
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_pr_nits",
+      "category": "acronym",
+      "split": "held_out",
+      "cue": "Labelling optional remarks in a PR",
+      "relevant": [
+        "page_review_etiquette",
+        "src_01KD0000000000000Z000047S9"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_review_etiquette",
+          "score": 12.03
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000047S9",
+          "score": 6.37
+        }
+      ]
+    },
+    {
+      "id": "acronym_ci",
+      "category": "acronym",
+      "split": "dev",
+      "cue": "CI builds for the firmware",
+      "relevant": [
+        "page_keyboard_firmware",
+        "src_01KD0000000000000Z00006WVE"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_keyboard_firmware",
+          "score": 7.49
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "acronym_go",
+      "category": "acronym",
+      "split": "held_out",
+      "cue": "Should new services be written in Go?",
+      "relevant": [
+        "page_service_language",
+        "src_01KD0000000000000Z000074JX"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_service_language",
+          "score": 10.89
+        },
+        {
+          "id": "page_map",
+          "score": 3.41
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_queue_items",
+      "category": "competing",
+      "split": "dev",
+      "cue": "How many items may the queue hold?",
+      "relevant": [
+        "page_reading_queue",
+        "src_01KD0000000000000Z00007VSA"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_reading_queue",
+          "score": 8.92
+        },
+        {
+          "id": "page_map",
+          "score": 3.17
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_accounts",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "Which accounts expire after ninety days?",
+      "relevant": [
+        "page_contractor_onboarding",
+        "src_01KD0000000000000Z00005EEM"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_contractor_onboarding",
+          "score": 11.01
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00005EEM",
+          "score": 10.23
+        }
+      ]
+    },
+    {
+      "id": "compete_owner",
+      "category": "competing",
+      "split": "dev",
+      "cue": "Every spawned worker needs an owner and a way to stop.",
+      "relevant": [
+        "page_service_language",
+        "src_01KD0000000000000Z000074JX"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_service_language",
+          "score": 14.18
+        },
+        {
+          "id": "page_orbit_v24",
+          "score": 7.16
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000074JX",
+          "score": 8.64
+        },
+        {
+          "id": "src_01KD0000000000000Z00002HN0",
+          "score": 5.53
+        },
+        {
+          "id": "src_01KD0000000000000Z00006N3Z",
+          "score": 3.44
+        }
+      ]
+    },
+    {
+      "id": "compete_million",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "Which model has the lower price per million tokens?",
+      "relevant": [
+        "page_heron_61",
+        "src_01KD0000000000000Z00002262",
+        "src_01KD0000000000000Z000029XH"
+      ],
+      "page_rank": 2,
+      "pages": [
+        {
+          "id": "page_heron_63",
+          "score": 11.45
+        },
+        {
+          "id": "page_heron_61",
+          "score": 9.05
+        },
+        {
+          "id": "page_map",
+          "score": 5.84
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 10.02
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 10.02
+        }
+      ]
+    },
+    {
+      "id": "compete_restore",
+      "category": "competing",
+      "split": "dev",
+      "cue": "When was a snapshot last restored?",
+      "relevant": [
+        "page_backup_rotation",
+        "src_01KD0000000000000Z00000KS8"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_backup_rotation",
+          "score": 8.63
+        },
+        {
+          "id": "page_orbit_v24",
+          "score": 4.45
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_review",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "How soon should code get a review?",
+      "relevant": [
+        "page_review_etiquette",
+        "src_01KD0000000000000Z000047S9"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_review_etiquette",
+          "score": 6.02
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_client_contract",
+      "category": "competing",
+      "split": "dev",
+      "cue": "What does the contract tell clients about drafts?",
+      "relevant": [
+        "page_ai_disclosure",
+        "src_01KD0000000000000Z00007CAC"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_ai_disclosure",
+          "score": 12.16
+        },
+        {
+          "id": "page_invoicing",
+          "score": 4.28
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_month",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "Which tiers do we charge per month for retainers?",
+      "relevant": [
+        "page_retainer_pricing",
+        "src_01KD0000000000000Z00006N3Z"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_retainer_pricing",
+          "score": 9.92
+        },
+        {
+          "id": "page_invoicing",
+          "score": 4.22
+        },
+        {
+          "id": "page_map",
+          "score": 4.1
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "compete_notes",
+      "category": "competing",
+      "split": "dev",
+      "cue": "Weekly notes on tool calls and extraction",
+      "relevant": [
+        "page_heron_63",
+        "page_heron_61",
+        "src_01KD0000000000000Z000029XH",
+        "src_01KD0000000000000Z00002262"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_heron_61",
+          "score": 9.39
+        },
+        {
+          "id": "page_heron_63",
+          "score": 8.82
+        },
+        {
+          "id": "page_map",
+          "score": 3.68
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002262",
+          "score": 5.93
+        },
+        {
+          "id": "src_01KD0000000000000Z000029XH",
+          "score": 5.86
+        }
+      ]
+    },
+    {
+      "id": "compete_budget_client",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "Did client visits by video lower the travel budget?",
+      "relevant": [
+        "page_travel_budget_2027",
+        "src_01KD0000000000000Z000038VD"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_travel_budget_2027",
+          "score": 14.21
+        },
+        {
+          "id": "page_map",
+          "score": 5.12
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000038VD",
+          "score": 10.98
+        }
+      ]
+    },
+    {
+      "id": "compete_index",
+      "category": "competing",
+      "split": "dev",
+      "cue": "Should the pages with old prices be pruned?",
+      "relevant": [
+        "page_expiring_pages",
+        "src_01KD0000000000000Z00001TEK"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_expiring_pages",
+          "score": 8.28
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 4.42
+        },
+        {
+          "id": "page_map",
+          "score": 3.71
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00001TEK",
+          "score": 7.91
+        }
+      ]
+    },
+    {
+      "id": "compete_workers",
+      "category": "competing",
+      "split": "held_out",
+      "cue": "Can workers be upgraded while the queue is running?",
+      "relevant": [
+        "page_orbit_v25",
+        "page_orbit_v24",
+        "src_01KD0000000000000Z00002SCF"
+      ],
+      "page_rank": 1,
+      "pages": [
+        {
+          "id": "page_orbit_v24",
+          "score": 9.96
+        },
+        {
+          "id": "page_orbit_v25",
+          "score": 5.68
+        },
+        {
+          "id": "page_map",
+          "score": 5.05
+        }
+      ],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z00002HN0",
+          "score": 7.87
+        }
+      ]
+    },
+    {
+      "id": "neg_kubernetes",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "How do I configure Kubernetes ingress controllers for a multi-tenant cluster?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_byzantine",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Byzantine mosaics in Ravenna and their restoration history.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_trucking",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "A logistics firm is expanding its trucking routes across Ohio.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_vaccine",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Vaccination schedules for infants in rural clinics.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_quantum",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "Quantum error correction with surface codes.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_opera",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Which opera houses commissioned new staging this decade?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": [
+        {
+          "id": "src_01KD0000000000000Z000065N1",
+          "score": 5.17
+        },
+        {
+          "id": "src_01KD0000000000000Z00001AZN",
+          "score": 5.16
+        }
+      ]
+    },
+    {
+      "id": "neg_glacier",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "Glacier retreat measured by satellite altimetry.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_chess",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Opening theory for the Sicilian defence in chess.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_whaling",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "Nineteenth century whaling ports and the lighthouse service.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_volcano",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Predicting volcanic eruptions from ground deformation.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_mortgage",
+      "category": "neg_unrelated",
+      "split": "dev",
+      "cue": "Comparing adjustable mortgage products for first-time buyers.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "neg_antitrust",
+      "category": "neg_unrelated",
+      "split": "held_out",
+      "cue": "Antitrust remedies for dominant app stores.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_backup_cost",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "What did the insurance company charge for the storage unit rental?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_car_battery",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "My car battery died overnight; which jumper cables should I buy?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_memory_ram",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "Which laptop has the most memory for video games?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_grant_city",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Did the city grant permission for the street festival?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_garden_party",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "Who is catering the garden party for the school?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_bike_race",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Which cyclist won the mountain stage of the race?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_passport",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "How do I renew my passport before the summer holiday?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_sleeping_bag",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Recommend a sleeping bag for camping in the snow.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_tls_history",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "Who invented public key cryptography and in what decade?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_payroll",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "How is payroll tax withheld for a foreign subsidiary?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_tennis",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "Which tennis racket suits a beginner with a sore elbow?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_translation_novel",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Which translation of the Russian novel reads best?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [
+        {
+          "id": "page_subtitles",
+          "score": 6.51
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "near_piano",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "How many keys does a concert piano keyboard have?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_bakery",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Where is the best bakery near the station?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_formal",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "The formal country dinner needs a marina permit.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_podcast_history",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "Which volcano podcast won the science journalism prize?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_policy_pool",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "What is the swimming pool policy on inflatable toys?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_queue_bakery",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "How long is the queue at the ferry terminal on Sundays?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "near_heron_bird",
+      "category": "near_domain",
+      "split": "dev",
+      "cue": "A grey heron was nesting by the frozen pond.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [
+        {
+          "id": "page_heron_61",
+          "score": 5.33
+        },
+        {
+          "id": "page_heron_63",
+          "score": 5.33
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "near_orbit_moon",
+      "category": "near_domain",
+      "split": "held_out",
+      "cue": "How long does the moon take to complete one orbit?",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [
+        {
+          "id": "page_orbit_v24",
+          "score": 5.88
+        }
+      ],
+      "sources": []
+    },
+    {
+      "id": "scatter_library",
+      "category": "scattered",
+      "split": "dev",
+      "cue": "The library near the harbor sells violin music and cheese.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_roof",
+      "category": "scattered",
+      "split": "held_out",
+      "cue": "A contractor photographed the glacier beside the vineyard.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_ferry",
+      "category": "scattered",
+      "split": "dev",
+      "cue": "Dolphins and storks appeared on the election poster.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_museum",
+      "category": "scattered",
+      "split": "held_out",
+      "cue": "The museum lent a telescope to the chess players.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_wedding",
+      "category": "scattered",
+      "split": "dev",
+      "cue": "A wedding on the motorway bridge needs a customs form.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_camera",
+      "category": "scattered",
+      "split": "held_out",
+      "cue": "The drone filmed bees above the marathon playground.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_shop",
+      "category": "scattered",
+      "split": "dev",
+      "cue": "The shop ledger mentions a suitcase and a satellite.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    },
+    {
+      "id": "scatter_school",
+      "category": "scattered",
+      "split": "held_out",
+      "cue": "The choir calendar shows a volcano and an aquarium.",
+      "relevant": [],
+      "page_rank": 0,
+      "pages": [],
+      "sources": []
+    }
+  ]
+}

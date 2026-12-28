@@ -1,4 +1,4 @@
-.PHONY: fmt vet test test-race build check eval-retrieval
+.PHONY: fmt vet test test-race build check eval-retrieval eval-recall
 
 VERSION ?= 0.4.0-dev
 COMMIT ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
@@ -28,3 +28,6 @@ check:
 
 eval-retrieval:
 	go run ./cmd/lore-retrieval-eval
+
+eval-recall:
+	go run ./cmd/lore-recall-eval

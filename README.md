@@ -298,6 +298,7 @@ By default, recent history includes only commits touching `pages/` or `sources/`
 lore --repo PATH save -m "consolidate grant research"
 lore --repo PATH catalog
 printf '%s' "$FINDING" | lore --repo PATH recall
+lore --repo PATH impact SOURCE_OR_PAGE
 lore --repo PATH due
 lore --repo PATH pending
 lore --repo PATH health
@@ -308,7 +309,8 @@ A repository with one writer can skip transactions: edit pages directly and
 run `save`, which sets `updated` dates, records which pages cite each source,
 lints, and commits. `catalog` prints every page with its `summary`; `recall`
 takes a passage of text as the cue and returns what the repository already
-knows about it, or nothing when evidence is weak; `due` lists pages past their
+knows about it, with dates and lineage, or nothing when evidence is weak;
+`impact` lists the pages to review when a source or page is corrected; `due` lists pages past their
 `review_after` date; `pending` lists sources no page has absorbed; `health`
 reports orphaned, stale, oversized, and unsummarized pages. See the
 [CLI reference](docs/cli.md#single-writer-commands).

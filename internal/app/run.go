@@ -81,6 +81,8 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runCatalog(ctx, remaining[1:], global, s)
 	case "recall":
 		return runRecall(ctx, remaining[1:], global, s)
+	case "impact":
+		return runImpact(ctx, remaining[1:], global, s)
 	case "due":
 		return runDue(ctx, remaining[1:], global, s)
 	case "pending":
@@ -1076,6 +1078,7 @@ Commands:
   save      lint and Git-commit direct edits to pages and sources
   catalog   list every page with its summary, dates, and link counts
   recall    surface what the repository already knows about a passage of text
+  impact    list pages that may depend on a source or page
   due       list pages whose review_after date has arrived
   pending   list captured sources not yet integrated into a page
   integrate mark sources as processed

@@ -135,14 +135,40 @@ Required fields:
 
 Optional `aliases` and `tags` are lists of non-empty strings. Page titles and aliases may not identify more than one page case-insensitively.
 
+Optional `superseded_by` names the page ID that replaced this page. It requires
+`status: superseded` and must name another existing page; lint also rejects
+chains that form a cycle. `lore recall --all` reports it, and
+`lore prune-expired` keeps a page that a remaining page names as its successor.
+
 Three further optional fields support the single-writer commands. `summary` is a
 one-line description shown by `lore catalog` and `lore recall`. `review_after`
 is an ISO `YYYY-MM-DD` date on or after which `lore due` and `lore health`
 report the page; an invalid date is a lint error. `expires_after` is an ISO
 date, not before `created`, on or after which `lore health` reports the page
 and `lore prune-expired` may remove it. Use it for volatile snapshots,
-temporary experiments, and dated watchlists. Binaries older than this field
-ignore it.
+temporary experiments, and dated watchlists. Binaries older than these fields
+ignore them.
+
+### Conflict blocks
+
+A page body can keep a disagreement between claims visible until it is settled:
+
+```markdown
+> [!conflict] Which list price applies
+> A: 2.40 per million tokens — vendor page, 2026-07-01, primary
+> B: 3.10 per million tokens — invoice, 2026-07-09, primary
+> Current use: B
+> Resolve when: the August invoice arrives
+> Review after: 2026-08-15
+```
+
+A block starts at a `> [!conflict]` line and ends at the first unquoted line.
+Lore reads the heading, `Current use`, and `Review after`; the other lines are
+for readers and may take any form. Bold or italic labels are accepted. `lore recall` returns the blocks of each
+matched page, and `lore health` reports overdue ones and pages with more than
+three. A `Review after` value that is not an ISO date is a lint warning. Blocks
+inside fenced code are ignored. Every block counts as open, so remove it once
+the page states the resolved claim.
 
 Transaction page creation and update always use a complete proposed document;
 Lore does not merge. A revision-guarded update may change a page's ID, title,

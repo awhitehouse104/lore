@@ -221,6 +221,8 @@ func RunViewAt(ctx context.Context, repo *repository.Repository, view repository
 	checkDuplicateIDs(&result, documents)
 	checkAliasCollisions(&result, documents)
 	checkLinks(&result, repo, view, documents)
+	checkSupersession(&result, documents)
+	checkConflicts(&result, documents)
 	if isGit {
 		changes, changesErr := git.SourceChanges(ctx, repo.Root)
 		if changesErr != nil {
@@ -639,6 +641,74 @@ func checkLinks(result *Result, repo *repository.Repository, view repository.Vie
 		for index, line := range strings.Split(string(document.Body), "\n") {
 			for _, destination := range markdownlink.Destinations(line) {
 				checkLink(result, repo, view, document.Path, bodyStart+index, destination)
+			}
+		}
+	}
+}
+
+// checkSupersession requires every superseded_by to name an existing page and
+// to end at a page that is not itself replaced by an earlier one.
+func checkSupersession(result *Result, documents []*docs.Document) {
+	pages := map[string]*docs.Document{}
+	for _, document := range documents {
+		if document.Page != nil {
+			pages[document.Page.ID] = document
+		}
+	}
+	for _, document := range documents {
+		// ValidatePage already reports a page that names itself.
+		if document.Page == nil || document.Page.SupersededBy == "" || document.Page.SupersededBy == document.Page.ID {
+			continue
+		}
+		if pages[document.Page.SupersededBy] == nil {
+			result.Findings = append(result.Findings, Finding{
+				Severity: SeverityError,
+				Code:     "superseded_by_missing",
+				Path:     document.Path,
+				Line:     2,
+				Message:  fmt.Sprintf("superseded_by names page ID %s, which does not exist", document.Page.SupersededBy),
+			})
+			continue
+		}
+		related := []string{}
+		visited := map[string]bool{document.Page.ID: true}
+		for next := pages[document.Page.SupersededBy]; next != nil; next = pages[next.Page.SupersededBy] {
+			if next.Page.ID == document.Page.ID {
+				sort.Strings(related)
+				result.Findings = append(result.Findings, Finding{
+					Severity:     SeverityError,
+					Code:         "supersession_cycle",
+					Path:         document.Path,
+					Line:         2,
+					Message:      fmt.Sprintf("superseded_by forms a cycle with %s", strings.Join(related, ", ")),
+					RelatedPaths: related,
+				})
+				break
+			}
+			if visited[next.Page.ID] {
+				break // the cycle lies further along and is reported there
+			}
+			visited[next.Page.ID] = true
+			related = append(related, next.Path)
+		}
+	}
+}
+
+func checkConflicts(result *Result, documents []*docs.Document) {
+	for _, document := range documents {
+		if document.Page == nil {
+			continue
+		}
+		bodyStart := bodyLine(document.Data, document.BodyOffset)
+		for _, conflict := range docs.ParseConflicts(document.Body) {
+			if conflict.InvalidReviewDate() {
+				result.Findings = append(result.Findings, Finding{
+					Severity: SeverityWarning,
+					Code:     "invalid_conflict_review_date",
+					Path:     document.Path,
+					Line:     bodyStart + conflict.ReviewLine - 1,
+					Message:  "conflict block Review after must be an ISO YYYY-MM-DD date",
+				})
 			}
 		}
 	}
